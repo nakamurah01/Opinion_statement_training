@@ -357,61 +357,80 @@
 
     <script>
         // =========================================================
-        // 効果音システム（Tone.jsを使用・外部ファイル不要）
+        // 効果音システム（Tone.js）＆ トースト通知
         // =========================================================
         let soundEnabled = true;
         let synth = null;
 
+        // ユーザーの初回操作時にAudioContextを安全に初期化
         function initAudio() {
-            if (!synth && typeof Tone !== 'undefined') {
-                synth = new Tone.PolySynth(Tone.Synth).toDestination();
-                synth.volume.value = -8;
+            try {
+                if (!synth && typeof Tone !== 'undefined') {
+                    synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    synth.volume.value = -8;
+                }
+                if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+            } catch (e) {
+                console.warn("Audio init skipped:", e);
             }
         }
 
+        // サウンドのオン・オフ切り替え
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-btn');
+            if (btn) {
+                btn.textContent = soundEnabled ? '🔊' : '🔇';
+            }
+            if (soundEnabled) {
+                initAudio();
+                playSound('click');
+            }
+        }
+
+        // 効果音再生関数（click / correct / wrong / clear）
         function playSound(type) {
             if (!soundEnabled) return;
             try {
                 initAudio();
-                if (Tone.context.state !== 'running') {
-                    Tone.start();
-                }
+                if (!synth) return;
                 const now = Tone.now();
-                if (type === 'correct') {
-                    synth.triggerAttackRelease("C5", "16n", now);
-                    synth.triggerAttackRelease("E5", "8n", now + 0.1);
+                if (type === 'click') {
+                    synth.triggerAttackRelease('C5', '32n', now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease('E5', '16n', now);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.08);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.16);
                 } else if (type === 'wrong') {
-                    synth.triggerAttackRelease("G2", "8n", now);
-                    synth.triggerAttackRelease("F#2", "4n", now + 0.12);
-                } else if (type === 'click') {
-                    synth.triggerAttackRelease("A4", "32n", now);
+                    synth.triggerAttackRelease('E3', '8n', now);
+                    synth.triggerAttackRelease('Eb3', '4n', now + 0.12);
                 } else if (type === 'clear') {
-                    synth.triggerAttackRelease("C5", "16n", now);
-                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
-                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
-                    synth.triggerAttackRelease("C6", "4n", now + 0.3);
+                    synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+                    synth.triggerAttackRelease(['D5', 'F5', 'A5'], '8n', now + 0.15);
+                    synth.triggerAttackRelease(['E5', 'G5', 'C6'], '4n', now + 0.30);
                 }
             } catch (e) {
-                console.log("Audio skipped:", e);
+                console.warn("Sound playback error:", e);
             }
         }
 
-        function toggleSound() {
-            soundEnabled = !soundEnabled;
-            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
-        }
-
+        // トースト通知表示関数
+        let toastTimer = null;
         function showToast(message) {
             const toast = document.getElementById('toast-msg');
+            if (!toast) return;
             toast.textContent = message;
             toast.classList.remove('hidden');
-            setTimeout(() => {
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
                 toast.classList.add('hidden');
-            }, 2800);
+            }, 3200);
         }
 
         // =========================================================
-        // 難易度別データセット（かんたん：小3 / ふつう：小5 / むずかしい：中学生）
+        // 難易度別データセット（問題バリエーション大幅拡充）
         // =========================================================
         const gameData = {
             easy: {
@@ -439,6 +458,18 @@
                         type: "opinion",
                         explanation: "「〜すべきだ」「〜したほうがよい」という考えなので「意見」です。",
                         point: "【見分け方のコツ】文のさいごが「〜だ」「〜と思う」「〜すべきだ」となっているときは意見であることが多いです。"
+                    },
+                    {
+                        text: "「図書室の本は、一人2さつまでかりることができます。」",
+                        type: "fact",
+                        explanation: "決まっている学校のルールや数は、だれにとっても同じ「事実」です。",
+                        point: "【見分け方のコツ】決まりやルールとして定められていることは「事実」です。"
+                    },
+                    {
+                        text: "「きのう見た映画は、とてもおもしろくてわくわくした。」",
+                        type: "opinion",
+                        explanation: "「おもしろい」「わくわくした」は、見た人の心の動きなので「感想（意見のなかま）」です。",
+                        point: "【見分け方のコツ】同じ映画を見ても、人によって感じ方はちがいますよね。これが感想です。"
                     }
                 ],
                 q2: [
@@ -446,21 +477,18 @@
                         claim: "「クラスみんなで、ドッジボール大会をするべきだ」",
                         options: [
                             {
-                                label: "ア",
                                 text: "ぼくはドッジボールがとくいで、いつもボールをなげられるから。",
                                 isCorrect: false,
                                 feedback: "これは「自分だけが得意だから」という理由なので、ドッジボールが苦手な人は賛成しにくいです。",
                                 point: "【根拠えらびのコツ】自分一人だけでなく、「クラスみんなにとって良いこと」や「みんなの意見」を理由にしよう！"
                             },
                             {
-                                label: "イ",
                                 text: "クラスのアンケートで、30人中26人が「みんなでできる遊びがしたい」と答えたから。",
                                 isCorrect: true,
                                 feedback: "大正解！クラスのほとんどの人（26人）が望んでいるという「事実（アンケート結果）」を示しているので、みんなが納得します。",
                                 point: "【根拠えらびのコツ】「何人中何人が〜と言っていた」という数字を使うと、理由がぐんと強くなります。"
                             },
                             {
-                                label: "ウ",
                                 text: "ドッジボールは、テレビのアニメでもすごく人気があるから。",
                                 isCorrect: false,
                                 feedback: "アニメで人気があることと、クラスで大会を開くことは直接関係がうすいですね。",
@@ -472,25 +500,45 @@
                         claim: "「教室のまどを、休み時間にあけて空気をいれかえるべきだ」",
                         options: [
                             {
-                                label: "ア",
                                 text: "まどをあけると、外のけしきが見えて楽しい気分になるから。",
                                 isCorrect: false,
                                 feedback: "「楽しい気分になる」は個人の感想なので、寒い日などには反対されるかもしれません。",
                                 point: "【根拠えらびのコツ】気持ちや気分ではなく、「健康」や「安全」などの大切な理由をえらぼう！"
                             },
                             {
-                                label: "イ",
                                 text: "空気をいれかえないと、教室にほこりやウイルスがたまり、かぜをひきやすくなるから。",
                                 isCorrect: true,
                                 feedback: "大正解！「かぜをひきやすくなる」という、みんなにとって大切な理由（事実）を示しているので説得力があります。",
                                 point: "【根拠えらびのコツ】「そうしないとどんな困ることが起きるか」を説明すると、読み手が納得しやすくなります。"
                             },
                             {
-                                label: "ウ",
                                 text: "となりのクラスのまどは、いつもあいているから。",
                                 isCorrect: false,
                                 feedback: "「となりのクラスがやっているから」だけでは、自分たちもやるべきだという理由としては弱いです。",
                                 point: "【根拠えらびのコツ】「みんながやっているから」ではなく、「なぜ必要なのか」を考えよう！"
+                            }
+                        ]
+                    },
+                    {
+                        claim: "「クラスの本だなに、図鑑（ずかん）をもっとふやすべきだ」",
+                        options: [
+                            {
+                                text: "調べ学習の時間に、図鑑が足りなくて順番まちをする人が毎回10人以上いるから。",
+                                isCorrect: true,
+                                feedback: "大正解！「毎回10人以上が順番まちをしている」という具体的な困りごと（事実）を伝えているので、とても納得できます。",
+                                point: "【根拠えらびのコツ】「どれくらい困っている人がいるか」を数字で伝えると、理由がはっきりします。"
+                            },
+                            {
+                                text: "ぼくは虫や動物の図鑑を見るのが、何よりも大好きだから。",
+                                isCorrect: false,
+                                feedback: "自分の「大好き」という気持ちだけでは、他の人にとって必要かどうかが伝わりません。",
+                                point: "【根拠えらびのコツ】「自分が好きだから」ではなく、「クラスのみんなにどう役立つか」を考えよう！"
+                            },
+                            {
+                                text: "図鑑は表紙がカラフルで、本だなにならべるとかっこいいから。",
+                                isCorrect: false,
+                                feedback: "見た目のかっこよさは、本をふやす大切な理由にはなりにくいですね。",
+                                point: "【根拠えらびのコツ】主張の目的（勉強に役立つなど）にぴったり合う理由をえらぼう！"
                             }
                         ]
                     }
@@ -515,6 +563,16 @@
                             { id: 3, text: "ルールを守って楽しくすごすために、雨の日のトランプをみとめてほしい。" }
                         ],
                         point: "【組み立てのコツ】「その理由は〜」「もちろん〜だが〜」といったつなぎ言葉（接続語）に注目すると、正しい順番が見つかりやすいよ！"
+                    },
+                    {
+                        theme: "テーマ：朝読書の時間をふやすことについて",
+                        cards: [
+                            { id: 0, text: "わたしは、朝の読書の時間を今より5分ふやすことにさんせいだ。" },
+                            { id: 1, text: "なぜなら、10分間では物語の途中でおわってしまい、集中しきれないことが多いからだ。" },
+                            { id: 2, text: "たしかに、朝の会の時間が短くなるが、じゅんびをてきぱき進めれば問題ない。" },
+                            { id: 3, text: "本の世界をじっくり楽しむために、朝読書を15分にするべきだ。" }
+                        ],
+                        point: "【組み立てのコツ】心配なこと（朝の会が短くなる）に対して、「こうすれば解決できる！」と答えるのがポイントです。"
                     }
                 ]
             },
@@ -549,6 +607,18 @@
                         type: "opinion",
                         explanation: "「〜と思う」という筆者の予想や考えなので「意見」です。",
                         point: "【小5国語のポイント】まだ起きていないことへの予想は「事実」ではなく「意見」に分類されます。"
+                    },
+                    {
+                        text: "「市の図書館のホームページには、月に約300さつ新しい本が入ると書かれている。」",
+                        type: "fact",
+                        explanation: "公的なホームページに載っている情報や数字は、確かめることができる「事実」です。",
+                        point: "【小5国語のポイント】本やインターネットの信頼できる情報源から調べた内容は「事実」として活用できます。"
+                    },
+                    {
+                        text: "「スマートフォンは便利だが、小学生が持つにはまだ早すぎる。」",
+                        type: "opinion",
+                        explanation: "「早すぎる」というのは、筆者の価値観や判断にもとづく「意見」です。",
+                        point: "【小5国語のポイント】「早い・遅い」「高い・安い」など、基準が人によって変わる評価は意見になります。"
                     }
                 ],
                 q2: [
@@ -556,21 +626,18 @@
                         claim: "「学校の図書室に、新しい本をもっとふやすべきだ」",
                         options: [
                             {
-                                label: "ア",
                                 text: "ぼくは読書が大好きで、毎日いろいろな本を読みたいと思っているから。",
                                 isCorrect: false,
                                 feedback: "これは「自分だけの気持ち（感想）」なので、本をあまり読まない人には伝わりにくいです。",
                                 point: "【小5国語のポイント】読み手を納得させるには、個人の好みではなく、全体の状況を表す「事実」を根拠にしましょう。"
                             },
                             {
-                                label: "イ",
                                 text: "図書委員会のアンケートでは、全校児童の82％が「読みたい本が貸し出し中だったことがある」と答えているから。",
                                 isCorrect: true,
                                 feedback: "大正解！アンケートという「事実（データ）」を使うことで、「全校のみんなが困っている」ことが明確になり、強い説得力が生まれます。",
                                 point: "【小5国語のポイント】具体的な数字（82％）を含むデータは、主張の正しさを裏付ける最強の根拠になります。"
                             },
                             {
-                                label: "ウ",
                                 text: "となりの小学校の図書室は、すごく広くてきれいな部屋になっているから。",
                                 isCorrect: false,
                                 feedback: "部屋の広さやきれいさと、「新しい本をふやすこと」は主張と根拠がうまく結びついていません。",
@@ -582,21 +649,18 @@
                         claim: "「タブレット端末の持ち帰り学習のルールを、クラスで話し合って決めるべきだ」",
                         options: [
                             {
-                                label: "ア",
                                 text: "ゲームや動画ばかり見てしまう人がいると、なんだかよくない気がするから。",
                                 isCorrect: false,
                                 feedback: "「〜な気がする」というあいまいな予想だけでは、読み手は納得しにくいです。",
                                 point: "【小5国語のポイント】「〜な気がする」という推測ではなく、実際に起きている事実をもとに根拠を組み立てましょう。"
                             },
                             {
-                                label: "イ",
                                 text: "先週の学級会でアンケートをとったところ、半数以上の人が「家での使い方に迷ったことがある」と答えたから。",
                                 isCorrect: true,
                                 feedback: "大正解！クラスの半数以上が実際に迷っているという具体的な「事実」を示しているので、話し合う必要性がしっかり伝わります。",
                                 point: "【小5国語のポイント】事実と意見を区別し、「〜という事実がある。だから〜すべきだ」とつなげるのが意見文の基本です。"
                             },
                             {
-                                label: "ウ",
                                 text: "タブレットはとても高価な機械なので、落とすとこわれてしまうから。",
                                 isCorrect: false,
                                 feedback: "機器の扱い方も大切ですが、「持ち帰り学習のルールを決める」理由としては、実際の使い方の課題にふれている方が説得力があります。",
@@ -608,25 +672,45 @@
                         claim: "「ろうかは右側を静かに歩くことを、全校に呼びかけるべきだ」",
                         options: [
                             {
-                                label: "ア",
                                 text: "保健室の記録によると、先月のけがの約4割が「ろうかでのぶつかり」によるものだったから。",
                                 isCorrect: true,
                                 feedback: "大正解！保健室の記録という確かな「事実」を根拠にすることで、「安全のために必要だ」と強く訴えることができます。",
                                 point: "【小5国語のポイント】学校内の記録やデータなど、信頼できる情報源からの事実は読み手の心を動かします。"
                             },
                             {
-                                label: "イ",
                                 text: "先生たちがいつも「ろうかは歩きましょう」と注意していて大変そうだから。",
                                 isCorrect: false,
                                 feedback: "先生の大変さも一つの視点ですが、全校児童に「自分たちの問題だ」と思ってもらうには、具体的な事実やデータが効果的です。",
                                 point: "【小5国語のポイント】読み手（全校児童）の立場に立って、相手が「たしかにそうだ」と思う根拠を選びましょう。"
                             },
                             {
-                                label: "ウ",
                                 text: "ぼくはいつもろうかを静かに歩いていて、ルールを守っているから。",
                                 isCorrect: false,
                                 feedback: "自分が守っていることだけでは、全校に呼びかける根拠としては不十分です。",
                                 point: "【小5国語のポイント】個人の体験を根拠にする場合は、そこから全体につながる気づきを示す必要があります。"
+                            }
+                        ]
+                    },
+                    {
+                        claim: "「そうじの時間の音楽を、リズムのよい曲に変えるべきだ」",
+                        options: [
+                            {
+                                text: "今の曲は静かすぎて、聞いていてねむくなってしまう人がいると思うから。",
+                                isCorrect: false,
+                                feedback: "「〜と思う」という推測だけでは、曲を変える理由として少し弱いです。",
+                                point: "【小5国語のポイント】「〜と思う」ではなく、実際に試した結果や調査した事実をもとに伝えよう！"
+                            },
+                            {
+                                text: "先週ためしに明るい曲をかけたところ、時間内にそうじが終わった班がいつもの2倍にふえたから。",
+                                isCorrect: true,
+                                feedback: "大正解！実際に試してみた結果（事実）を数字で示しているため、だれもが納得する強い根拠になっています。",
+                                point: "【小5国語のポイント】実験や観察でわかった「事実」は、意見文に大きな説得力を与えます。"
+                            },
+                            {
+                                text: "放送委員会のメンバーが、新しい曲をかけたいと希望しているから。",
+                                isCorrect: false,
+                                feedback: "一部の委員会の希望だけでは、学校全体のルールを変える理由としては不十分です。",
+                                point: "【小5国語のポイント】一部の人だけでなく、みんなにとってどんな良い効果があるかを示しましょう。"
                             }
                         ]
                     }
@@ -651,6 +735,16 @@
                             { id: 3, text: "このような理由から、全員に完食を求めるのではなく、一人ひとりに合った量で美味しく食べる工夫をしたい。" }
                         ],
                         point: "【小5国語のポイント】反対意見のよい点も「もちろん〜は大事だが」と一度受け止めることで、読み手に公平で冷静な印象を与えることができます。"
+                    },
+                    {
+                        theme: "テーマ：地域のごみ拾いボランティアへの参加",
+                        cards: [
+                            { id: 0, text: "わたしは、5年生全員で地域の公園のごみ拾い活動に参加するべきだと考える。" },
+                            { id: 1, text: "その理由は、実際に公園を調べたところ、お菓子のふくろやペットボトルが100個以上も落ちていたからだ。" },
+                            { id: 2, text: "たしかに、休日に集まるのは大変だという声もあるが、自分たちが使う公園をきれいにする大切な経験になる。" },
+                            { id: 3, text: "以上のことから、地域の一員として協力し、ごみ拾い活動を実現させたい。" }
+                        ],
+                        point: "【小5国語のポイント】「①主張 → ②具体的な調査結果（事実） → ③反論への考え → ④まとめ」という理想的な構成です！"
                     }
                 ]
             },
@@ -679,6 +773,18 @@
                         type: "opinion",
                         explanation: "「多くの人」「声が高まっている」のように具体的な数値がなく、筆者の主観的な捉え方が含まれているため「意見」に分類されます。",
                         point: "【中学生レベル解説】「多くの人」「最近増えている」といった曖昧な表現は、事実のように見えて筆者の印象（意見）であることが多いので注意が必要です！"
+                    },
+                    {
+                        text: "「総務省の通信利用動向調査では、10代のインターネット利用率は98％を超えている。」",
+                        type: "fact",
+                        explanation: "具体的な調査名と数値（98％超）が示された客観的なデータなので「事実」です。",
+                        point: "【中学生レベル解説】「だれが・いつ・何を調べたか」が明確な数値データは、反論の余地がない「事実」です。"
+                    },
+                    {
+                        text: "「若者の読書離れが進んでいるのは、動画配信サービスの普及が最大の原因に違いない。」",
+                        type: "opinion",
+                        explanation: "「〜に違いない」と筆者が原因を断定・推測しているため「意見」です。",
+                        point: "【中学生レベル解説】「原因は〜だ」「〜に違いない」という因果関係の推測は、証明された事実ではなく筆者の考察（意見）です。"
                     }
                 ],
                 q2: [
@@ -686,21 +792,18 @@
                         claim: "「中学校の部活動は、希望者のみの参加制にするべきだ」",
                         options: [
                             {
-                                label: "ア",
                                 text: "部活動に強制的に入らされると、放課後に自分の好きなことができずストレスがたまる生徒が多いから。",
                                 isCorrect: false,
                                 feedback: "「ストレスがたまる生徒が多い」という表現は客観的な根拠に欠け、反対派から「本当に多いのか？」と反論される弱点があります。",
                                 point: "【中学生レベル解説】反論に耐えうる論理を作るには、主観的な推測ではなく、公的なデータや多角的な事実が必要です。"
                             },
                             {
-                                label: "イ",
                                 text: "文部科学省の調査でも生徒の休養日不足が課題視されており、地域クラブや習い事など放課後の学びの選択肢が多様化しているから。",
                                 isCorrect: true,
                                 feedback: "大正解！公的な調査結果（休養日不足という事実）と、社会の変化（選択肢の多様化）という2つの客観的根拠を組み合わせることで、極めて論理的な主張になっています。",
                                 point: "【中学生レベル解説】複数の異なる視点（健康面＋社会環境面）から事実を提示すると、主張の妥当性が飛躍的に高まります。"
                             },
                             {
-                                label: "ウ",
                                 text: "海外の学校では、日本のような部活動制度がない国がたくさんあるから。",
                                 isCorrect: false,
                                 feedback: "海外の事例は参考になりますが、日本の学校文化や環境が異なるため、それだけでは「日本でもそうすべきだ」という決定的な根拠にはなりにくいです。",
@@ -712,25 +815,45 @@
                         claim: "「プラスチックごみを減らすため、学校内の自動販売機のペットボトル飲料を廃止すべきだ」",
                         options: [
                             {
-                                label: "ア",
                                 text: "海にごみが流れ出てウミガメなどが傷つく映像を見て、とてもかわいそうだと思ったから。",
                                 isCorrect: false,
                                 feedback: "環境問題への感情は大切ですが、学校の自販機を廃止するという具体的な政策の根拠としては、感情論ではなくデータや代替案の提示が必要です。",
                                 point: "【中学生レベル解説】感情に訴える表現は、論理的な意見文では「根拠が弱い」とみなされます。"
                             },
                             {
-                                label: "イ",
                                 text: "生徒会が実施した回収ボックスの調査で、校内のプラスチックごみの約7割が自販機のペットボトルであり、マイボトル持参率も既に8割に達しているから。",
                                 isCorrect: true,
                                 feedback: "大正解！「廃止すべき原因（ごみの7割）」と「廃止しても困らない根拠（マイボトル8割）」の両方をデータで示しており、反論の余地がない見事な根拠です。",
                                 point: "【中学生レベル解説】「問題の原因」と「解決策の実現可能性」の2つを事実で裏付けると、完璧な論理構成になります。"
                             },
                             {
-                                label: "ウ",
                                 text: "ペットボトル飲料は値段が高いので、水筒を持ってきた方がおこづかいの節約になるから。",
                                 isCorrect: false,
                                 feedback: "「節約になる」という主張と、最初の主張である「プラスチックごみを減らすため」の目的がずれてしまっています（論点のすり替え）。",
                                 point: "【中学生レベル解説】最初に設定した「目的（環境保護）」と「根拠」の軸がブレないように注意しましょう。"
+                            }
+                        ]
+                    },
+                    {
+                        claim: "「地域の防災訓練に、中学生が運営スタッフとして参加する仕組みを作るべきだ」",
+                        options: [
+                            {
+                                text: "過去の災害記録でも中学生が避難所の案内や物資運搬で活躍した事例が多く、地域の高齢化により昼間の担い手が不足しているから。",
+                                isCorrect: true,
+                                feedback: "大正解！「中学生の活躍実績（事例）」と「地域の担い手不足（社会的背景）」の両方を事実として挙げており、非常に説得力があります。",
+                                point: "【中学生レベル解説】「過去の成功事例」と「現在の課題」を組み合わせることで、提案の必要性と実現性を同時に証明できます。"
+                            },
+                            {
+                                text: "大人たちだけに任せておくと、いざというときに中学生が何もできなくて恥ずかしいと思うから。",
+                                isCorrect: false,
+                                feedback: "「恥ずかしいと思う」という主観的な感情ではなく、地域防災における具体的な役割や必要性を根拠にするべきです。",
+                                point: "【中学生レベル解説】社会的なテーマでは、個人の感情よりも「社会や地域にとっての利益」を客観的に述べましょう。"
+                            },
+                            {
+                                text: "防災訓練に参加すると、非常食の乾パンやアルファ米がもらえてうれしいから。",
+                                isCorrect: false,
+                                feedback: "個人のちょっとした楽しみは、運営スタッフとして参加する仕組みを作る根拠としては不適切です。",
+                                point: "【中学生レベル解説】主張の規模（仕組みづくり）に見合った、本質的で重要な根拠を選ぶ必要があります。"
                             }
                         ]
                     }
@@ -755,10 +878,48 @@
                             { id: 3, text: "したがって、一人ひとりの強みを活かしながら読書の楽しさを共有できるよう、多様な表現方法を認めるべきだ。" }
                         ],
                         point: "【中学生レベル解説】「文章力が減るのでは？」という反論に対し、「構成を練る本質は同じである」と本質的な共通点を示すことで、説得力を極限まで高めています。"
+                    },
+                    {
+                        theme: "テーマ：学校でのスマートフォン持ち込みルール",
+                        cards: [
+                            { id: 0, text: "私は、登下校時の安全確保を目的としたスマートフォンの持ち込みを、条件付きで許可すべきだと考える。" },
+                            { id: 1, text: "なぜなら、災害発生時の安否確認や不審者遭遇時の緊急連絡手段として、GPSや通話機能が極めて有効だからだ。" },
+                            { id: 2, text: "確かに、校内での使用による学習への悪影響が心配されるが、登校後に電源を切りロッカーで保管する規則を徹底すれば防げる。" },
+                            { id: 3, text: "よって、一律に禁止するのではなく、生徒の安全と学習環境を両立させる運用ルールを導入するべきだ。" }
+                        ],
+                        point: "【中学生レベル解説】「安全確保」という明確な目的を示した上で、反対派の懸念（学習への悪影響）に対する具体的な防止策を提示する、非常に論理的な構成です。"
                     }
                 ]
             }
         };
+
+        // 配列をランダムにシャッフルするヘルパー関数（Fisher-Yatesアルゴリズム）
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // ランダムな次の問題インデックスを取得（未正解の問題からランダム抽出）
+        function getRandomQuestionIndex(totalLength, solvedSet, currentIdx) {
+            const unsolved = [];
+            for (let i = 0; i < totalLength; i++) {
+                if (!solvedSet.has(i)) {
+                    unsolved.push(i);
+                }
+            }
+            if (unsolved.length > 0) {
+                // 未正解が複数ある場合は、直前と同じ問題を避ける
+                const candidates = unsolved.length > 1 ? unsolved.filter(i => i !== currentIdx) : unsolved;
+                return candidates[Math.floor(Math.random() * candidates.length)];
+            }
+            // 全問正解済みの場合は全体からランダム（直前と違うもの）
+            const all = Array.from({ length: totalLength }, (_, i) => i).filter(i => i !== currentIdx);
+            return all.length > 0 ? all[Math.floor(Math.random() * all.length)] : 0;
+        }
 
         // =========================================================
         // 進行状況・ロック管理・クリア判定
@@ -851,11 +1012,11 @@
                 activeBtn.classList.add('border-[#592c8c]', 'bg-[#f2ebfa]', 'text-[#2f1252]');
             }
 
-            // インデックス初期化してステップ1から表示
-            q1Index = 0;
+            // インデックスをランダム初期化してステップ1から表示
+            q1Index = getRandomQuestionIndex(gameData[diff].q1.length, progressState[diff][1].solved, -1);
             q1Combo = 0;
-            q2Index = 0;
-            q3Index = 0;
+            q2Index = getRandomQuestionIndex(gameData[diff].q2.length, progressState[diff][2].solved, -1);
+            q3Index = getRandomQuestionIndex(gameData[diff].q3.length, progressState[diff][3].solved, -1);
             
             updateStepLocks();
             switchTab(1, true);
@@ -1111,7 +1272,7 @@
             checkAndMarkStepClear(1);
 
             const nextBtn = document.getElementById('q1-next-btn');
-            if (progressState[currentDiff][1].cleared && q1Index === list.length - 1) {
+            if (progressState[currentDiff][1].cleared && solvedCount === list.length) {
                 nextBtn.textContent = "第二の修行へ進む ➔";
                 nextBtn.onclick = () => switchTab(2);
             } else {
@@ -1123,19 +1284,8 @@
         function nextQ1() {
             playSound('click');
             const list = gameData[currentDiff].q1;
-            // 未正解の問題があれば優先的に出題する
-            let nextIdx = (q1Index + 1) % list.length;
             const solvedSet = progressState[currentDiff][1].solved;
-            if (solvedSet.size < list.length) {
-                for (let i = 1; i <= list.length; i++) {
-                    const candidate = (q1Index + i) % list.length;
-                    if (!solvedSet.has(candidate)) {
-                        nextIdx = candidate;
-                        break;
-                    }
-                }
-            }
-            q1Index = nextIdx;
+            q1Index = getRandomQuestionIndex(list.length, solvedSet, q1Index);
             renderQ1();
         }
 
@@ -1144,6 +1294,7 @@
         // =========================================================
         let q2Index = 0;
         let q2Answered = false;
+        let currentQ2Options = [];
 
         function renderQ2() {
             q2Answered = false;
@@ -1151,20 +1302,27 @@
             const current = list[q2Index];
             const solvedCount = progressState[currentDiff][2].solved.size;
 
-            document.getElementById('q2-progress').textContent = `第二の修行 ${q2Index + 1} / ${list.length}`;
+            document.getElementById('q2-progress').textContent = `第二の修行（全${list.length}問）`;
             document.getElementById('q2-solved-count').textContent = `正解済: ${solvedCount} / ${list.length}`;
             document.getElementById('q2-claim').textContent = current.claim;
             document.getElementById('q2-feedback').classList.add('hidden');
 
+            // 選択肢をランダムにシャッフルし、ラベル（ア・イ・ウ）を割り振る
+            const labels = ["ア", "イ", "ウ", "エ"];
+            currentQ2Options = shuffleArray(current.options).map((opt, idx) => ({
+                ...opt,
+                displayLabel: labels[idx]
+            }));
+
             const optionsContainer = document.getElementById('q2-options');
             optionsContainer.innerHTML = '';
 
-            current.options.forEach((opt, idx) => {
+            currentQ2Options.forEach((opt, idx) => {
                 const btn = document.createElement('button');
                 btn.className = "q2-opt-btn w-full text-left p-4 rounded-xl border-2 border-[#b8a686] bg-[#ffffff] hover:border-[#162f4f] hover:bg-[#edf3fa] transition flex items-start gap-3";
                 btn.onclick = () => checkQ2(idx);
                 btn.innerHTML = `
-                    <span class="q2-opt-badge bg-[#75502b] text-white font-bold px-2.5 py-0.5 rounded mt-0.5 shrink-0">${opt.label}</span>
+                    <span class="q2-opt-badge bg-[#75502b] text-white font-bold px-2.5 py-0.5 rounded mt-0.5 shrink-0">${opt.displayLabel}</span>
                     <span class="text-sm sm:text-base leading-relaxed text-[#1f1a14]">${opt.text}</span>
                 `;
                 optionsContainer.appendChild(btn);
@@ -1176,8 +1334,7 @@
             q2Answered = true;
 
             const list = gameData[currentDiff].q2;
-            const current = list[q2Index];
-            const selected = current.options[selectedIdx];
+            const selected = currentQ2Options[selectedIdx];
             const fbBox = document.getElementById('q2-feedback');
             const fbTitle = document.getElementById('q2-feedback-title');
             const fbDesc = document.getElementById('q2-feedback-desc');
@@ -1186,19 +1343,19 @@
             document.querySelectorAll('.q2-opt-btn').forEach((btn, idx) => {
                 btn.classList.add('pointer-events-none');
                 const badgeEl = btn.querySelector('.q2-opt-badge');
-                if (current.options[idx].isCorrect) {
+                if (currentQ2Options[idx].isCorrect) {
                     btn.classList.remove('border-[#b8a686]', 'bg-[#ffffff]');
                     btn.classList.add('border-4', 'border-[#1d5e3a]', 'bg-[#e6f4ec]');
                     if (badgeEl) {
                         badgeEl.classList.replace('bg-[#75502b]', 'bg-[#1d5e3a]');
-                        badgeEl.textContent = `⭕ ${current.options[idx].label}`;
+                        badgeEl.textContent = `⭕ ${currentQ2Options[idx].displayLabel}`;
                     }
                 } else if (idx === selectedIdx) {
                     btn.classList.remove('border-[#b8a686]', 'bg-[#ffffff]');
                     btn.classList.add('border-4', 'border-[#b83227]', 'bg-[#fce8e6]');
                     if (badgeEl) {
                         badgeEl.classList.replace('bg-[#75502b]', 'bg-[#b83227]');
-                        badgeEl.textContent = `❌ ${current.options[idx].label}`;
+                        badgeEl.textContent = `❌ ${currentQ2Options[idx].displayLabel}`;
                     }
                 } else {
                     btn.classList.add('opacity-60');
@@ -1228,7 +1385,7 @@
             checkAndMarkStepClear(2);
 
             const nextBtn = document.getElementById('q2-next-btn');
-            if (progressState[currentDiff][2].cleared && q2Index === list.length - 1) {
+            if (progressState[currentDiff][2].cleared && solvedCount === list.length) {
                 nextBtn.textContent = "第三の修行へ進む ➔";
                 nextBtn.onclick = () => switchTab(3);
             } else {
@@ -1240,18 +1397,8 @@
         function nextQ2() {
             playSound('click');
             const list = gameData[currentDiff].q2;
-            let nextIdx = (q2Index + 1) % list.length;
             const solvedSet = progressState[currentDiff][2].solved;
-            if (solvedSet.size < list.length) {
-                for (let i = 1; i <= list.length; i++) {
-                    const candidate = (q2Index + i) % list.length;
-                    if (!solvedSet.has(candidate)) {
-                        nextIdx = candidate;
-                        break;
-                    }
-                }
-            }
-            q2Index = nextIdx;
+            q2Index = getRandomQuestionIndex(list.length, solvedSet, q2Index);
             renderQ2();
         }
 
@@ -1267,12 +1414,12 @@
             const current = list[q3Index];
             const solvedCount = progressState[currentDiff][3].solved.size;
 
-            document.getElementById('q3-progress').textContent = `第三の修行 ${q3Index + 1} / ${list.length}`;
+            document.getElementById('q3-progress').textContent = `第三の修行（全${list.length}問）`;
             document.getElementById('q3-solved-count').textContent = `正解済: ${solvedCount} / ${list.length}`;
             document.getElementById('q3-theme-title').textContent = current.theme;
             slots = [null, null, null, null];
             
-            shuffledCards = [...current.cards].sort(() => Math.random() - 0.5);
+            shuffledCards = shuffleArray(current.cards);
             
             document.getElementById('q3-feedback').classList.add('hidden');
             document.getElementById('q3-next-area').classList.add('hidden');
@@ -1377,8 +1524,8 @@
 
                 nextArea.classList.remove('hidden');
                 const nextBtn = document.getElementById('q3-next-btn');
-                if (q3Index === list.length - 1) {
-                    nextBtn.textContent = "壱のパズルにもどる ↻";
+                if (solvedCount === list.length) {
+                    nextBtn.textContent = "別のパズルで復習する ↻";
                 } else {
                     nextBtn.textContent = "次のパズルへ ➔";
                 }
@@ -1404,7 +1551,8 @@
         function nextQ3() {
             playSound('click');
             const list = gameData[currentDiff].q3;
-            q3Index = (q3Index + 1) % list.length;
+            const solvedSet = progressState[currentDiff][3].solved;
+            q3Index = getRandomQuestionIndex(list.length, solvedSet, q3Index);
             initStep3();
         }
 
@@ -1412,6 +1560,9 @@
         // 初期化実行
         // =========================================================
         window.onload = function() {
+            q1Index = getRandomQuestionIndex(gameData.easy.q1.length, progressState.easy[1].solved, -1);
+            q2Index = getRandomQuestionIndex(gameData.easy.q2.length, progressState.easy[2].solved, -1);
+            q3Index = getRandomQuestionIndex(gameData.easy.q3.length, progressState.easy[3].solved, -1);
             updateStepLocks();
             renderQ1();
             renderQ2();
