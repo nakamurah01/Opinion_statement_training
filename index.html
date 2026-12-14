@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小学5年国語：意見文マスター道場</title>
+    <!-- Tailwind CSSの読み込み -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js（効果音生成用）の読み込み -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts（和の雰囲気の筆文字＋ユニバーサルデザイン対応のBIZ UDフォント） -->
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=BIZ+UDPMincho:wght@400;700&family=Yuji+Syuku&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'BIZ UDPGothic', sans-serif; /* ユニバーサルデザイン対応ゴシック体 */
+            background-color: #f7f4eb; /* 目に優しい和紙の生成り色 */
+            background-image: radial-gradient(#e3dac3 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #1f1a14; /* コントラストを高めた濃い墨色 */
+            letter-spacing: 0.03em; /* 文字同士の重なりを防ぐゆとりある字間 */
+            user-select: none; /* タブレット操作時の誤選択防止 */
+        }
+        .font-dojo {
+            font-family: 'Yuji Syuku', 'BIZ UDPMincho', serif;
+        }
+        .font-mincho {
+            font-family: 'BIZ UDPMincho', serif; /* ユニバーサルデザイン対応明朝体 */
+        }
+        .washi-card {
+            background-color: #ffffff;
+            border: 2px solid #b8a686;
+            box-shadow: 0 4px 12px rgba(31, 26, 20, 0.08);
+        }
+        .kifuda-border {
+            border: 2px solid #75502b;
+            box-shadow: inset 0 0 0 2px #f7f4eb, 0 3px 8px rgba(31, 26, 20, 0.12);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ヘッダー（和風道場看板・段位・スコア・サウンド切替） -->
+    <header class="bg-[#162f4f] border-b-4 border-[#d49b1a] text-[#ffffff] shadow-lg sticky top-0 z-20">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-3">
+                <div class="w-11 h-11 bg-[#a8242c] border-2 border-[#f5c73b] rounded-lg flex items-center justify-center shadow-inner shrink-0">
+                    <span class="font-dojo text-2xl text-white font-bold">文</span>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-2xl font-dojo tracking-wider leading-tight text-white">意見文マスター道場</h1>
+                    <p class="text-xs text-[#ebe3d1] font-mincho mt-0.5">小学五年 国語科「書く前の作戦会議」</p>
+                </div>
+            </div>
+
+            <!-- ステータス表示バー（木札風・高コントラスト） -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-[#0e1f36] px-3 py-1.5 rounded-lg flex items-center gap-2 border border-[#d49b1a]">
+                    <span class="text-xs text-[#ebe3d1] font-mincho">段位:</span>
+                    <span id="user-rank" class="font-dojo text-sm sm:text-base text-[#ffd24c] tracking-wide">見習い</span>
+                </div>
+                <div class="bg-[#0e1f36] px-3 py-1.5 rounded-lg flex items-center gap-1.5 border border-[#d49b1a]">
+                    <span class="text-[#ffd24c] text-sm" aria-hidden="true">◆</span>
+                    <span id="total-score" class="font-bold font-mincho text-sm sm:text-base text-white">0</span>
+                    <span class="text-xs text-[#ebe3d1]">点</span>
+                </div>
+                <button onclick="toggleSound()" id="sound-btn" class="p-2.5 bg-[#0e1f36] hover:bg-[#224470] border border-[#b89b6a] rounded-lg transition text-sm" title="効果音のオン・オフ" aria-label="効果音のオン・オフ">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-5">
+        
+        <!-- 難易度（修行コース）選択バー（木札デザイン・色＋形＋アイコンで識別） -->
+        <div class="washi-card p-4 rounded-xl mb-5">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-sm font-bold text-[#1f1a14] font-mincho flex items-center gap-1.5">
+                    <span class="text-[#a8242c]" aria-hidden="true">■</span> 修行するコースをえらぼう
+                </span>
+            </div>
+            <div class="grid grid-cols-2 gap-3" id="difficulty-selector">
+                <button onclick="selectDifficulty('easy')" id="diff-btn-easy" class="diff-btn relative py-3.5 px-3 rounded-lg border-4 border-[#1d5e3a] bg-[#e6f4ec] text-[#113d25] font-mincho font-bold text-sm sm:text-base transition flex items-center justify-center gap-1.5 shadow-sm">
+                    <span id="diff-badge-easy" class="hidden absolute -top-3 -right-1 bg-[#a8242c] text-white border border-[#ffd24c] text-[11px] font-bold px-2 py-0.5 rounded shadow">★制覇</span>
+                    <span id="diff-check-easy" aria-hidden="true">▶</span><span>壱の巻：かんたん</span>
+                </button>
+                <button onclick="selectDifficulty('normal')" id="diff-btn-normal" class="diff-btn relative py-3.5 px-3 rounded-lg border-2 border-[#b8a686] bg-[#e6decb] text-[#594d3c] cursor-not-allowed font-mincho font-bold text-sm sm:text-base transition flex items-center justify-center gap-1.5">
+                    <span id="diff-badge-normal" class="hidden absolute -top-3 -right-1 bg-[#a8242c] text-white border border-[#ffd24c] text-[11px] font-bold px-2 py-0.5 rounded shadow">★制覇</span>
+                    <span id="diff-lock-normal" class="text-sm" aria-label="ロック中">🔒</span>
+                    <span id="diff-check-normal" class="hidden" aria-hidden="true">▶</span><span>弐の巻：ふつう</span>
+                </button>
+                <button onclick="selectDifficulty('hard')" id="diff-btn-hard" class="diff-btn hidden col-span-2 relative py-3.5 px-3 rounded-lg border-2 border-[#592c8c] bg-[#f2ebfa] text-[#2f1252] font-mincho font-bold text-sm sm:text-base transition flex items-center justify-center gap-1.5 shadow-sm animate-pop">
+                    <span id="diff-badge-hard" class="hidden absolute -top-3 -right-1 bg-[#a8242c] text-white border border-[#ffd24c] text-[11px] font-bold px-2 py-0.5 rounded shadow">★免許皆伝</span>
+                    <span id="diff-check-hard" class="hidden" aria-hidden="true">▶</span><span>極意の巻：むずかしい</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ステップナビゲーション（和風木札タブ・太枠＋アイコンで現在地とロックを明示） -->
+        <nav class="grid grid-cols-3 gap-2.5 sm:gap-4 mb-5" aria-label="学習ステップ">
+            <button onclick="switchTab(1)" id="tab-1" class="tab-btn relative bg-[#ffffff] border-4 border-[#162f4f] text-[#162f4f] font-bold py-3 px-2 rounded-xl text-center transition shadow-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2">
+                <span id="badge-1" class="hidden absolute -top-3 -right-1.5 bg-[#1d5e3a] text-white border border-[#ffd24c] text-[11px] font-bold px-2 py-0.5 rounded shadow">✔ 修得済</span>
+                <span class="step-num bg-[#162f4f] text-white font-mincho w-6 h-6 rounded flex items-center justify-center text-xs shrink-0">一</span>
+                <span class="text-xs sm:text-base font-mincho leading-snug">事実と意見の区別</span>
+            </button>
+            <button onclick="switchTab(2)" id="tab-2" class="tab-btn relative bg-[#e6decb] border-2 border-[#b8a686] text-[#594d3c] font-bold py-3 px-2 rounded-xl text-center transition shadow-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 cursor-not-allowed">
+                <span id="badge-2" class="hidden absolute -top-3 -right-1.5 bg-[#1d5e3a] text-white border border-[#ffd24c] text-[11px] font-bold px-2 py-0.5 rounded shadow">✔ 修得済</span>
+                <span id="lock-2" class="text-sm" aria-label="ロック中">🔒</span>
+                <span class="step-num hidden bg-[#594d3c] text-white font-mincho w-6 h-6 rounded flex items-center justify-center text-xs shrink-0">二</span>
+                <span class="text-xs sm:text-base font-mincho leading-snug">根拠（理由）えらび</span>
+            </button>
+            <button onclick="switchTab(3)" id="tab-3" class="tab-btn relative bg-[#e6decb] border-2 border-[#b8a686] text-[#594d3c] font-bold py-3 px-2 rounded-xl text-center transition shadow-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 cursor-not-allowed">
+                <span id="badge-3" class="hidden absolute -top-3 -right-1.5 bg-[#1d5e3a] text-white border border-[#ffd24c] text-[11px] font-bold px-2 py-0.5 rounded shadow">✔ 修得済</span>
+                <span id="lock-3" class="text-sm" aria-label="ロック中">🔒</span>
+                <span class="step-num hidden bg-[#594d3c] text-white font-mincho w-6 h-6 rounded flex items-center justify-center text-xs shrink-0">三</span>
+                <span class="text-xs sm:text-base font-mincho leading-snug">文章の組み立て</span>
+            </button>
+        </nav>
+
+        <!-- トースト通知（ロック警告など） -->
+        <div id="toast-msg" role="alert" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1f1a14] border-2 border-[#ffd24c] text-white text-xs sm:text-sm font-bold px-5 py-3.5 rounded-xl shadow-2xl z-50 animate-pop">
+        </div>
+
+        <!-- 学習指導要領のポイント解説バナー（巻物風） -->
+        <div id="objective-banner" class="bg-[#fcf7e6] border-y-2 border-x-8 border-[#75502b] p-4 rounded-lg mb-6 shadow-sm">
+            <div class="flex items-start">
+                <span class="font-dojo text-lg sm:text-xl bg-[#a8242c] text-white px-2.5 py-0.5 rounded mr-3 shrink-0">心得</span>
+                <div>
+                    <h2 class="font-bold font-mincho text-[#1f1a14] text-sm sm:text-base leading-snug" id="objective-title">めあて：「事実」と「意見・感想」を区別しよう</h2>
+                    <p class="text-xs sm:text-sm text-[#2e261d] mt-1.5 leading-relaxed" id="objective-desc">意見文では、本当にあったこと（事実）と、自分の考え（意見）をしっかり分けることで、読み手に伝わりやすくなります。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             ステップ1：事実と意見の区別クイズ
+        ========================================================== -->
+        <section id="content-1" class="step-content space-y-6">
+            <div class="washi-card p-5 sm:p-7 rounded-xl">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs sm:text-sm font-bold text-[#162f4f] bg-[#e3ecf7] border border-[#162f4f]/40 px-3 py-1 rounded-md" id="q1-progress">第一の修行 1 / 4</span>
+                        <span class="text-xs font-bold text-[#113d25] bg-[#e6f4ec] border border-[#1d5e3a]/50 px-2.5 py-1 rounded-md" id="q1-solved-count">正解済: 0 / 4</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-[#3d3326]">連続正解:</span>
+                        <span id="q1-combo" class="font-bold text-[#a8242c] text-sm sm:text-base">0 連続 🔥</span>
+                    </div>
+                </div>
+                
+                <!-- 問題カード（UDフォントでくっきり表示） -->
+                <div class="bg-[#faf6eb] kifuda-border p-6 sm:p-8 rounded-lg text-center my-4 min-h-[7.5rem] flex items-center justify-center">
+                    <p class="text-lg sm:text-2xl font-bold text-[#1f1a14] leading-loose" id="q1-text">
+                        <!-- JSで挿入 -->
+                    </p>
+                </div>
+
+                <p class="text-center text-xs sm:text-sm text-[#2e261d] mb-4 font-bold">この文は「事実」と「意見・感想」のどちらであろうか？</p>
+
+                <!-- 2択ボタン（色覚特性に配慮した青系×橙赤系の高コントラスト配色＋図形記号） -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4" id="q1-buttons">
+                    <button onclick="checkQ1('fact')" class="p-4 bg-[#195e83] hover:bg-[#124663] active:scale-95 border-2 border-[#0c3145] text-white font-bold rounded-xl text-base sm:text-lg shadow-md transition flex flex-col items-center justify-center gap-1.5">
+                        <span class="text-xl sm:text-2xl font-dojo tracking-wider flex items-center gap-2"><span class="text-base bg-white text-[#195e83] rounded-full w-6 h-6 inline-flex items-center justify-center font-sans font-bold">●</span> 事実</span>
+                        <span class="text-xs sm:text-sm font-normal text-[#e3f2fa]">だれが見ても変わらないこと・データ</span>
+                    </button>
+                    <button onclick="checkQ1('opinion')" class="p-4 bg-[#b83227] hover:bg-[#94251c] active:scale-95 border-2 border-[#6b1912] text-white font-bold rounded-xl text-base sm:text-lg shadow-md transition flex flex-col items-center justify-center gap-1.5">
+                        <span class="text-xl sm:text-2xl font-dojo tracking-wider flex items-center gap-2"><span class="text-base bg-white text-[#b83227] rounded w-6 h-6 inline-flex items-center justify-center font-sans font-bold">▲</span> 意見・感想</span>
+                        <span class="text-xs sm:text-sm font-normal text-[#fce8e6]">自分の考えや気持ち・予想</span>
+                    </button>
+                </div>
+
+                <!-- 詳しいフィードバック表示領域 -->
+                <div id="q1-feedback" class="hidden mt-6 p-4 sm:p-5 rounded-xl border-2 animate-pop">
+                    <p id="q1-feedback-title" class="font-bold text-lg mb-2.5"></p>
+                    <div class="bg-[#ffffff] p-4 rounded-lg text-sm sm:text-base space-y-2.5 border border-[#b8a686]">
+                        <p id="q1-feedback-desc" class="leading-relaxed font-bold text-[#1f1a14]"></p>
+                        <p id="q1-feedback-point" class="text-xs sm:text-sm text-[#2e261d] border-t border-[#e3dac3] pt-2.5 leading-relaxed"></p>
+                    </div>
+                    <div class="mt-4 flex flex-wrap justify-end gap-2">
+                        <button onclick="nextQ1()" id="q1-next-btn" class="bg-[#162f4f] hover:bg-[#0e1f36] text-white font-bold py-3 px-6 rounded-lg shadow transition text-sm sm:text-base">
+                            次の問題へ ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             ステップ2：説得力のある根拠えらび
+        ========================================================== -->
+        <section id="content-2" class="step-content hidden space-y-6">
+            <div class="washi-card p-5 sm:p-7 rounded-xl">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs sm:text-sm font-bold text-[#162f4f] bg-[#e3ecf7] border border-[#162f4f]/40 px-3 py-1 rounded-md" id="q2-progress">第二の修行 1 / 2</span>
+                        <span class="text-xs font-bold text-[#113d25] bg-[#e6f4ec] border border-[#1d5e3a]/50 px-2.5 py-1 rounded-md" id="q2-solved-count">正解済: 0 / 2</span>
+                    </div>
+                    <span class="text-xs text-[#3d3326] font-bold">根拠（理由・事例）の力を試そう！</span>
+                </div>
+
+                <!-- 主張ボックス -->
+                <div class="bg-[#edf3fa] border-2 border-[#162f4f] p-4 sm:p-5 rounded-xl mb-5">
+                    <span class="inline-block bg-[#162f4f] text-white text-xs font-bold px-2.5 py-1 rounded mb-2">筆者の主張（意見）</span>
+                    <h3 class="font-bold text-lg sm:text-xl text-[#0e1f36] leading-relaxed" id="q2-claim">
+                        <!-- JSで挿入 -->
+                    </h3>
+                </div>
+
+                <p class="text-xs sm:text-sm text-[#2e261d] mb-3 font-bold">この主張に<strong>もっとも説得力をもたせる根拠（理由や事実）</strong>を1つえらぼう！</p>
+
+                <!-- 選択肢リスト -->
+                <div class="space-y-3" id="q2-options">
+                    <!-- JSで生成 -->
+                </div>
+
+                <!-- 詳しい解説エリア -->
+                <div id="q2-feedback" class="hidden mt-6 p-4 sm:p-5 rounded-xl border-2 animate-pop">
+                    <p id="q2-feedback-title" class="font-bold text-lg mb-2.5"></p>
+                    <div class="bg-[#ffffff] p-4 rounded-lg text-sm sm:text-base space-y-2.5 border border-[#b8a686]">
+                        <p id="q2-feedback-desc" class="leading-relaxed font-bold text-[#1f1a14]"></p>
+                        <p id="q2-feedback-point" class="text-xs sm:text-sm text-[#2e261d] border-t border-[#e3dac3] pt-2.5 leading-relaxed"></p>
+                    </div>
+                    <div class="mt-4 text-right">
+                        <button onclick="nextQ2()" id="q2-next-btn" class="bg-[#162f4f] hover:bg-[#0e1f36] text-white font-bold py-3 px-6 rounded-lg shadow transition text-sm sm:text-base">
+                            次のテーマへ ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             ステップ3：意見文の構成パズル
+        ========================================================== -->
+        <section id="content-3" class="step-content hidden space-y-6">
+            <div class="washi-card p-5 sm:p-7 rounded-xl">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs sm:text-sm font-bold text-[#113d25] bg-[#e6f4ec] border border-[#1d5e3a]/50 px-3 py-1 rounded-md" id="q3-progress">第三の修行 1 / 2</span>
+                        <span class="text-xs font-bold text-[#113d25] bg-[#e6f4ec] border border-[#1d5e3a]/50 px-2.5 py-1 rounded-md" id="q3-solved-count">正解済: 0 / 2</span>
+                    </div>
+                    <span class="text-xs sm:text-sm font-bold text-[#1f1a14]" id="q3-theme-title">テーマ：休み時間の校庭の使い方</span>
+                </div>
+                
+                <p class="text-xs sm:text-sm text-[#2e261d] mb-4 leading-relaxed">下の札をタップして、読み手が納得する<strong>「はじめ・なか・おわり」</strong>の順番に並べよう！（枠をタップすると外せます）</p>
+
+                <!-- 並べ替えスロット（巻物の段組み風・番号バッジ付き） -->
+                <div class="space-y-3 mb-6">
+                    <div class="flex items-stretch gap-2.5 sm:gap-3">
+                        <div class="w-24 sm:w-32 shrink-0 font-bold flex flex-col items-center justify-center py-2 px-1.5 bg-[#162f4f] text-white rounded-lg text-xs sm:text-sm text-center">
+                            <span>① はじめ</span>
+                            <span class="text-[11px] font-normal text-[#e3ecf7]">（主張）</span>
+                        </div>
+                        <div id="slot-0" onclick="removeSlot(0)" class="flex-grow min-h-[4rem] border-2 border-dashed border-[#75502b] bg-[#faf6eb] rounded-lg p-3.5 flex items-center text-xs sm:text-base text-[#594d3c] cursor-pointer hover:bg-[#f2ebd9] transition leading-relaxed">
+                            ここに札が入ります
+                        </div>
+                    </div>
+
+                    <div class="flex items-stretch gap-2.5 sm:gap-3">
+                        <div class="w-24 sm:w-32 shrink-0 font-bold flex flex-col items-center justify-center py-2 px-1.5 bg-[#2a5282] text-white rounded-lg text-xs sm:text-sm text-center">
+                            <span>② なか１</span>
+                            <span class="text-[11px] font-normal text-[#e3ecf7]">（根拠・事実）</span>
+                        </div>
+                        <div id="slot-1" onclick="removeSlot(1)" class="flex-grow min-h-[4rem] border-2 border-dashed border-[#75502b] bg-[#faf6eb] rounded-lg p-3.5 flex items-center text-xs sm:text-base text-[#594d3c] cursor-pointer hover:bg-[#f2ebd9] transition leading-relaxed">
+                            ここに札が入ります
+                        </div>
+                    </div>
+
+                    <div class="flex items-stretch gap-2.5 sm:gap-3">
+                        <div class="w-24 sm:w-32 shrink-0 font-bold flex flex-col items-center justify-center py-2 px-1.5 bg-[#2a5282] text-white rounded-lg text-xs sm:text-sm text-center">
+                            <span>③ なか２</span>
+                            <span class="text-[11px] font-normal text-[#e3ecf7]">（反論への考え）</span>
+                        </div>
+                        <div id="slot-2" onclick="removeSlot(2)" class="flex-grow min-h-[4rem] border-2 border-dashed border-[#75502b] bg-[#faf6eb] rounded-lg p-3.5 flex items-center text-xs sm:text-base text-[#594d3c] cursor-pointer hover:bg-[#f2ebd9] transition leading-relaxed">
+                            ここに札が入ります
+                        </div>
+                    </div>
+
+                    <div class="flex items-stretch gap-2.5 sm:gap-3">
+                        <div class="w-24 sm:w-32 shrink-0 font-bold flex flex-col items-center justify-center py-2 px-1.5 bg-[#1d5e3a] text-white rounded-lg text-xs sm:text-sm text-center">
+                            <span>④ おわり</span>
+                            <span class="text-[11px] font-normal text-[#e6f4ec]">（まとめ）</span>
+                        </div>
+                        <div id="slot-3" onclick="removeSlot(3)" class="flex-grow min-h-[4rem] border-2 border-dashed border-[#75502b] bg-[#faf6eb] rounded-lg p-3.5 flex items-center text-xs sm:text-base text-[#594d3c] cursor-pointer hover:bg-[#f2ebd9] transition leading-relaxed">
+                            ここに札が入ります
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 選択肢カードプール -->
+                <div class="bg-[#efe8d8] p-4 rounded-xl border-2 border-[#b8a686]">
+                    <p class="text-xs sm:text-sm font-bold text-[#1f1a14] mb-3">▼ 文章の札をえらんでタップしよう（上の空いている枠に入ります）</p>
+                    <div id="card-pool" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- JSで生成 -->
+                    </div>
+                </div>
+
+                <div class="mt-5 flex flex-wrap justify-between items-center gap-3">
+                    <button onclick="resetStep3()" class="text-xs sm:text-sm font-bold text-[#3d3326] hover:text-[#1f1a14] underline px-3 py-2">
+                        ↺ 札を全部もどす
+                    </button>
+                    <button onclick="checkStep3()" class="bg-[#1d5e3a] hover:bg-[#14452a] active:scale-95 border-2 border-[#0d2e1c] text-white font-bold py-3.5 px-6 rounded-xl shadow-md transition text-sm sm:text-base">
+                        この組み立てで判定！
+                    </button>
+                </div>
+
+                <!-- 詳しい解説エリア -->
+                <div id="q3-feedback" class="hidden mt-5 p-4 sm:p-5 rounded-xl border-2 animate-pop">
+                    <p id="q3-feedback-title" class="font-bold text-lg mb-2.5"></p>
+                    <div class="bg-[#ffffff] p-4 rounded-lg text-sm sm:text-base space-y-2.5 border border-[#b8a686]">
+                        <p id="q3-feedback-desc" class="leading-relaxed font-bold text-[#1f1a14]"></p>
+                        <p id="q3-feedback-point" class="text-xs sm:text-sm text-[#2e261d] border-t border-[#e3dac3] pt-2.5 leading-relaxed"></p>
+                    </div>
+                    <div id="q3-next-area" class="hidden mt-4 text-right">
+                        <button onclick="nextQ3()" id="q3-next-btn" class="bg-[#1d5e3a] hover:bg-[#14452a] text-white font-bold py-3 px-6 rounded-lg shadow transition text-sm sm:text-base">
+                            次のパズルへ ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- コースクリア / 免許皆伝モーダル（和風掛け軸デザイン） -->
+        <div id="master-modal" class="hidden fixed inset-0 bg-[#14100c]/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-[#ffffff] rounded-2xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl animate-pop border-4 border-[#d49b1a]">
+                <div class="w-16 h-16 mx-auto mb-3 bg-[#a8242c] border-2 border-[#ffd24c] rounded-full flex items-center justify-center shadow-md">
+                    <span class="font-dojo text-3xl text-white" id="modal-icon">祝</span>
+                </div>
+                <span class="inline-block bg-[#fcf7e6] border border-[#d49b1a] text-[#75502b] text-xs font-bold px-3 py-1 rounded mb-2" id="modal-badge">コース制覇！</span>
+                <h2 class="text-xl sm:text-2xl font-dojo text-[#1f1a14] mb-2" id="modal-title">見事なり！</h2>
+                <p class="text-sm text-[#2e261d] leading-relaxed mb-5" id="modal-desc">
+                </p>
+                <div class="bg-[#faf6eb] rounded-xl p-4 mb-6 border border-[#b8a686]">
+                    <p class="text-xs text-[#3d3326] font-bold">現在の獲得点数</p>
+                    <p class="text-3xl font-bold text-[#162f4f] mt-1"><span id="final-score">0</span> 点</p>
+                </div>
+                <button onclick="closeModal()" class="w-full bg-[#162f4f] hover:bg-[#0e1f36] text-white font-bold py-3.5 rounded-xl shadow-md transition text-base">
+                    道場にもどる
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- フッター -->
+    <footer class="bg-[#1f1a14] border-t-2 border-[#75502b] text-[#ebe3d1] text-center py-3.5 text-xs mt-auto">
+        小学校第5学年 国語科「書くこと」学習支援アプリケーション
+    </footer>
+
+    <script>
+        // =========================================================
+        // 効果音システム（Tone.jsを使用・外部ファイル不要）
+        // =========================================================
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (type === 'correct') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "8n", now + 0.1);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("G2", "8n", now);
+                    synth.triggerAttackRelease("F#2", "4n", now + 0.12);
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease("A4", "32n", now);
+                } else if (type === 'clear') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.3);
+                }
+            } catch (e) {
+                console.log("Audio skipped:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2800);
+        }
+
+        // =========================================================
+        // 難易度別データセット（かんたん：小3 / ふつう：小5 / むずかしい：中学生）
+        // =========================================================
+        const gameData = {
+            easy: {
+                q1: [
+                    {
+                        text: "「きょうの天気は、はれで気温は22度です。」",
+                        type: "fact",
+                        explanation: "天気や温度計の数字は、だれが見ても変わらない「事実」です。",
+                        point: "【見分け方のコツ】数字や温度、実際に見たできごとは「事実」になります。"
+                    },
+                    {
+                        text: "「わたしのすきなくだものは、いちごです。」",
+                        type: "opinion",
+                        explanation: "「すき」「きらい」は、その人の気持ちなので「意見・感想」です。",
+                        point: "【見分け方のコツ】人によってちがう気持ちや好みは「感想（意見のなかま）」です。"
+                    },
+                    {
+                        text: "「3年1組の人数は、全部で28人です。」",
+                        type: "fact",
+                        explanation: "数えてたしかめられることなので「事実」です。",
+                        point: "【見分け方のコツ】「〜人」「〜こ」など、数えられるものはすべて事実です。"
+                    },
+                    {
+                        text: "「こうえんに、もっとブランコをふやすべきだ。」",
+                        type: "opinion",
+                        explanation: "「〜すべきだ」「〜したほうがよい」という考えなので「意見」です。",
+                        point: "【見分け方のコツ】文のさいごが「〜だ」「〜と思う」「〜すべきだ」となっているときは意見であることが多いです。"
+                    }
+                ],
+                q2: [
+                    {
+                        claim: "「クラスみんなで、ドッジボール大会をするべきだ」",
+                        options: [
+                            {
+                                label: "ア",
+                                text: "ぼくはドッジボールがとくいで、いつもボールをなげられるから。",
+                                isCorrect: false,
+                                feedback: "これは「自分だけが得意だから」という理由なので、ドッジボールが苦手な人は賛成しにくいです。",
+                                point: "【根拠えらびのコツ】自分一人だけでなく、「クラスみんなにとって良いこと」や「みんなの意見」を理由にしよう！"
+                            },
+                            {
+                                label: "イ",
+                                text: "クラスのアンケートで、30人中26人が「みんなでできる遊びがしたい」と答えたから。",
+                                isCorrect: true,
+                                feedback: "大正解！クラスのほとんどの人（26人）が望んでいるという「事実（アンケート結果）」を示しているので、みんなが納得します。",
+                                point: "【根拠えらびのコツ】「何人中何人が〜と言っていた」という数字を使うと、理由がぐんと強くなります。"
+                            },
+                            {
+                                label: "ウ",
+                                text: "ドッジボールは、テレビのアニメでもすごく人気があるから。",
+                                isCorrect: false,
+                                feedback: "アニメで人気があることと、クラスで大会を開くことは直接関係がうすいですね。",
+                                point: "【根拠えらびのコツ】主張にぴったりつながる「身近な事実」をえらぶことが大切です。"
+                            }
+                        ]
+                    },
+                    {
+                        claim: "「教室のまどを、休み時間にあけて空気をいれかえるべきだ」",
+                        options: [
+                            {
+                                label: "ア",
+                                text: "まどをあけると、外のけしきが見えて楽しい気分になるから。",
+                                isCorrect: false,
+                                feedback: "「楽しい気分になる」は個人の感想なので、寒い日などには反対されるかもしれません。",
+                                point: "【根拠えらびのコツ】気持ちや気分ではなく、「健康」や「安全」などの大切な理由をえらぼう！"
+                            },
+                            {
+                                label: "イ",
+                                text: "空気をいれかえないと、教室にほこりやウイルスがたまり、かぜをひきやすくなるから。",
+                                isCorrect: true,
+                                feedback: "大正解！「かぜをひきやすくなる」という、みんなにとって大切な理由（事実）を示しているので説得力があります。",
+                                point: "【根拠えらびのコツ】「そうしないとどんな困ることが起きるか」を説明すると、読み手が納得しやすくなります。"
+                            },
+                            {
+                                label: "ウ",
+                                text: "となりのクラスのまどは、いつもあいているから。",
+                                isCorrect: false,
+                                feedback: "「となりのクラスがやっているから」だけでは、自分たちもやるべきだという理由としては弱いです。",
+                                point: "【根拠えらびのコツ】「みんながやっているから」ではなく、「なぜ必要なのか」を考えよう！"
+                            }
+                        ]
+                    }
+                ],
+                q3: [
+                    {
+                        theme: "テーマ：教室に生き物をかうことについて",
+                        cards: [
+                            { id: 0, text: "わたしは、教室でメダカをかうことにさんせいだ。" },
+                            { id: 1, text: "なぜなら、毎日せわをすることで、命を大切にする気持ちが育つからだ。" },
+                            { id: 2, text: "たしかに、えさやりやそうじは大変だが、かかりを決めて協力すればできる。" },
+                            { id: 3, text: "だから、クラスみんなで力を合わせてメダカをかうべきだ。" }
+                        ],
+                        point: "【組み立てのコツ】①賛成か反対か（主張）→ ②なぜなら〜（理由）→ ③たしかに〜（心配なことへの答え）→ ④だから〜（まとめ）の順が基本です！"
+                    },
+                    {
+                        theme: "テーマ：休み時間のトランプあそび",
+                        cards: [
+                            { id: 0, text: "ぼくは、雨の日の休み時間にトランプを使えるようにしてほしい。" },
+                            { id: 1, text: "その理由は、雨の日は外で遊べず、教室でたいくつしている人が多いからだ。" },
+                            { id: 2, text: "もちろん、さわぎすぎる心配もあるが、小さな声で遊ぶルールを作れば大丈夫だ。" },
+                            { id: 3, text: "ルールを守って楽しくすごすために、雨の日のトランプをみとめてほしい。" }
+                        ],
+                        point: "【組み立てのコツ】「その理由は〜」「もちろん〜だが〜」といったつなぎ言葉（接続語）に注目すると、正しい順番が見つかりやすいよ！"
+                    }
+                ]
+            },
+            normal: {
+                q1: [
+                    {
+                        text: "「給食の残食量は、先月にくらべて10％ふえている。」",
+                        type: "fact",
+                        explanation: "数や割合（10％）で客観的に測れるデータなので「事実」です。",
+                        point: "【小5国語のポイント】調査結果やデータなどの「事実」は、意見文の根拠（理由）としてそのまま使うことができます。"
+                    },
+                    {
+                        text: "「残食をへらすために、給食の量を自分で選べるようにすべきだ。」",
+                        type: "opinion",
+                        explanation: "「〜すべきだ」という筆者の提案や考えなので「意見」です。",
+                        point: "【小5国語のポイント】意見文では、まず自分の「意見」をはっきりさせ、それを支える「事実」を探します。"
+                    },
+                    {
+                        text: "「今日の給食のカレーは、とてもおいしかった。」",
+                        type: "opinion",
+                        explanation: "「おいしい」と感じるのは個人の感覚なので「感想（意見のなかま）」です。",
+                        point: "【小5国語のポイント】「感想（気持ち）」と「意見（考え）」はどちらも主観的なものなので、事実と区別する必要があります。"
+                    },
+                    {
+                        text: "「5年1組の30人のうち、25人が朝ごはんを毎日食べていると答えた。」",
+                        type: "fact",
+                        explanation: "アンケートの集計結果は、だれが見ても変わらない「事実」です。",
+                        point: "【小5国語のポイント】「〜と答えた」というアンケート結果は、自分の意見ではなく「事実」として扱います。"
+                    },
+                    {
+                        text: "「休み時間に校庭で遊ぶ人がふえれば、みんなもっと元気になると思う。」",
+                        type: "opinion",
+                        explanation: "「〜と思う」という筆者の予想や考えなので「意見」です。",
+                        point: "【小5国語のポイント】まだ起きていないことへの予想は「事実」ではなく「意見」に分類されます。"
+                    }
+                ],
+                q2: [
+                    {
+                        claim: "「学校の図書室に、新しい本をもっとふやすべきだ」",
+                        options: [
+                            {
+                                label: "ア",
+                                text: "ぼくは読書が大好きで、毎日いろいろな本を読みたいと思っているから。",
+                                isCorrect: false,
+                                feedback: "これは「自分だけの気持ち（感想）」なので、本をあまり読まない人には伝わりにくいです。",
+                                point: "【小5国語のポイント】読み手を納得させるには、個人の好みではなく、全体の状況を表す「事実」を根拠にしましょう。"
+                            },
+                            {
+                                label: "イ",
+                                text: "図書委員会のアンケートでは、全校児童の82％が「読みたい本が貸し出し中だったことがある」と答えているから。",
+                                isCorrect: true,
+                                feedback: "大正解！アンケートという「事実（データ）」を使うことで、「全校のみんなが困っている」ことが明確になり、強い説得力が生まれます。",
+                                point: "【小5国語のポイント】具体的な数字（82％）を含むデータは、主張の正しさを裏付ける最強の根拠になります。"
+                            },
+                            {
+                                label: "ウ",
+                                text: "となりの小学校の図書室は、すごく広くてきれいな部屋になっているから。",
+                                isCorrect: false,
+                                feedback: "部屋の広さやきれいさと、「新しい本をふやすこと」は主張と根拠がうまく結びついていません。",
+                                point: "【小5国語のポイント】主張と根拠は「だから〜すべきだ」と自然につながる関係である必要があります。"
+                            }
+                        ]
+                    },
+                    {
+                        claim: "「タブレット端末の持ち帰り学習のルールを、クラスで話し合って決めるべきだ」",
+                        options: [
+                            {
+                                label: "ア",
+                                text: "ゲームや動画ばかり見てしまう人がいると、なんだかよくない気がするから。",
+                                isCorrect: false,
+                                feedback: "「〜な気がする」というあいまいな予想だけでは、読み手は納得しにくいです。",
+                                point: "【小5国語のポイント】「〜な気がする」という推測ではなく、実際に起きている事実をもとに根拠を組み立てましょう。"
+                            },
+                            {
+                                label: "イ",
+                                text: "先週の学級会でアンケートをとったところ、半数以上の人が「家での使い方に迷ったことがある」と答えたから。",
+                                isCorrect: true,
+                                feedback: "大正解！クラスの半数以上が実際に迷っているという具体的な「事実」を示しているので、話し合う必要性がしっかり伝わります。",
+                                point: "【小5国語のポイント】事実と意見を区別し、「〜という事実がある。だから〜すべきだ」とつなげるのが意見文の基本です。"
+                            },
+                            {
+                                label: "ウ",
+                                text: "タブレットはとても高価な機械なので、落とすとこわれてしまうから。",
+                                isCorrect: false,
+                                feedback: "機器の扱い方も大切ですが、「持ち帰り学習のルールを決める」理由としては、実際の使い方の課題にふれている方が説得力があります。",
+                                point: "【小5国語のポイント】複数の理由が浮かんだときは、自分の主張に一番直結する根拠を選びましょう。"
+                            }
+                        ]
+                    },
+                    {
+                        claim: "「ろうかは右側を静かに歩くことを、全校に呼びかけるべきだ」",
+                        options: [
+                            {
+                                label: "ア",
+                                text: "保健室の記録によると、先月のけがの約4割が「ろうかでのぶつかり」によるものだったから。",
+                                isCorrect: true,
+                                feedback: "大正解！保健室の記録という確かな「事実」を根拠にすることで、「安全のために必要だ」と強く訴えることができます。",
+                                point: "【小5国語のポイント】学校内の記録やデータなど、信頼できる情報源からの事実は読み手の心を動かします。"
+                            },
+                            {
+                                label: "イ",
+                                text: "先生たちがいつも「ろうかは歩きましょう」と注意していて大変そうだから。",
+                                isCorrect: false,
+                                feedback: "先生の大変さも一つの視点ですが、全校児童に「自分たちの問題だ」と思ってもらうには、具体的な事実やデータが効果的です。",
+                                point: "【小5国語のポイント】読み手（全校児童）の立場に立って、相手が「たしかにそうだ」と思う根拠を選びましょう。"
+                            },
+                            {
+                                label: "ウ",
+                                text: "ぼくはいつもろうかを静かに歩いていて、ルールを守っているから。",
+                                isCorrect: false,
+                                feedback: "自分が守っていることだけでは、全校に呼びかける根拠としては不十分です。",
+                                point: "【小5国語のポイント】個人の体験を根拠にする場合は、そこから全体につながる気づきを示す必要があります。"
+                            }
+                        ]
+                    }
+                ],
+                q3: [
+                    {
+                        theme: "テーマ：休み時間の校庭の使い方",
+                        cards: [
+                            { id: 0, text: "わたしは、休み時間の校庭を「学年ごとの交代制」にすることに賛成だ。" },
+                            { id: 1, text: "なぜなら、全学年がいっせいに遊ぶとボールがぶつかる事故が月に5件も起きているからだ。" },
+                            { id: 2, text: "たしかに、毎日校庭で遊べなくなるという意見もあるが、安全に思いきり遊べる方がよいと考える。" },
+                            { id: 3, text: "みんなが安心して休み時間を楽しめるように、ぜひ交代制を取り入れるべきだ。" }
+                        ],
+                        point: "【小5国語のポイント】5年生の意見文では、ただ理由を書くだけでなく「③予想される反論への考え（たしかに〜だが〜）」を入れることで、より深い説得力が生まれます。"
+                    },
+                    {
+                        theme: "テーマ：給食の「完食キャンペーン」について",
+                        cards: [
+                            { id: 0, text: "ぼくは、クラスで「給食完食キャンペーン」を行うことに反対だ。" },
+                            { id: 1, text: "食べられる量には個人差があり、むりをして食べると体調をくずす人がいるからだ。" },
+                            { id: 2, text: "もちろん、食べ物を大切にする気持ちは大事だが、最初に自分の食べられる量に減らせば残食は防げる。" },
+                            { id: 3, text: "このような理由から、全員に完食を求めるのではなく、一人ひとりに合った量で美味しく食べる工夫をしたい。" }
+                        ],
+                        point: "【小5国語のポイント】反対意見のよい点も「もちろん〜は大事だが」と一度受け止めることで、読み手に公平で冷静な印象を与えることができます。"
+                    }
+                ]
+            },
+            hard: {
+                q1: [
+                    {
+                        text: "「環境省の調査によると、日本の食品ロスの約半分は家庭から発生している。」",
+                        type: "fact",
+                        explanation: "公的機関（環境省）の調査データに基づく客観的な内容なので「事実」です。",
+                        point: "【中学生レベル解説】出典（どこが調べたか）が明記された統計データは、論理的な文章において最も信頼性の高い「事実」となります。"
+                    },
+                    {
+                        text: "「食品ロスを削減するためには、家庭での買いすぎを防ぐ意識改革が不可欠だ。」",
+                        type: "opinion",
+                        explanation: "「〜が不可欠だ」と筆者の価値判断や主張を述べているため「意見」です。",
+                        point: "【中学生レベル解説】「不可欠だ」「重要だ」「〜すべきだ」といった表現は、筆者の主張（意見）を示すキーワードです。"
+                    },
+                    {
+                        text: "「AI（人工知能）が進化すれば、人間の仕事の多くは奪われてしまうだろう。」",
+                        type: "opinion",
+                        explanation: "「〜だろう」という未来に対する筆者の予測・見解なので「意見」です。",
+                        point: "【中学生レベル解説】たとえ専門家の予測であっても、まだ確定していない未来のことは「事実」ではなく「意見（見解）」として区別します。"
+                    },
+                    {
+                        text: "「多くの人がSNSを利用している現状を考えると、規制を強めるべきだという声が高まっている。」",
+                        type: "opinion",
+                        explanation: "「多くの人」「声が高まっている」のように具体的な数値がなく、筆者の主観的な捉え方が含まれているため「意見」に分類されます。",
+                        point: "【中学生レベル解説】「多くの人」「最近増えている」といった曖昧な表現は、事実のように見えて筆者の印象（意見）であることが多いので注意が必要です！"
+                    }
+                ],
+                q2: [
+                    {
+                        claim: "「中学校の部活動は、希望者のみの参加制にするべきだ」",
+                        options: [
+                            {
+                                label: "ア",
+                                text: "部活動に強制的に入らされると、放課後に自分の好きなことができずストレスがたまる生徒が多いから。",
+                                isCorrect: false,
+                                feedback: "「ストレスがたまる生徒が多い」という表現は客観的な根拠に欠け、反対派から「本当に多いのか？」と反論される弱点があります。",
+                                point: "【中学生レベル解説】反論に耐えうる論理を作るには、主観的な推測ではなく、公的なデータや多角的な事実が必要です。"
+                            },
+                            {
+                                label: "イ",
+                                text: "文部科学省の調査でも生徒の休養日不足が課題視されており、地域クラブや習い事など放課後の学びの選択肢が多様化しているから。",
+                                isCorrect: true,
+                                feedback: "大正解！公的な調査結果（休養日不足という事実）と、社会の変化（選択肢の多様化）という2つの客観的根拠を組み合わせることで、極めて論理的な主張になっています。",
+                                point: "【中学生レベル解説】複数の異なる視点（健康面＋社会環境面）から事実を提示すると、主張の妥当性が飛躍的に高まります。"
+                            },
+                            {
+                                label: "ウ",
+                                text: "海外の学校では、日本のような部活動制度がない国がたくさんあるから。",
+                                isCorrect: false,
+                                feedback: "海外の事例は参考になりますが、日本の学校文化や環境が異なるため、それだけでは「日本でもそうすべきだ」という決定的な根拠にはなりにくいです。",
+                                point: "【中学生レベル解説】他国の事例を出す場合は、「なぜ日本にも当てはまるのか」という条件の共通性を示す必要があります。"
+                            }
+                        ]
+                    },
+                    {
+                        claim: "「プラスチックごみを減らすため、学校内の自動販売機のペットボトル飲料を廃止すべきだ」",
+                        options: [
+                            {
+                                label: "ア",
+                                text: "海にごみが流れ出てウミガメなどが傷つく映像を見て、とてもかわいそうだと思ったから。",
+                                isCorrect: false,
+                                feedback: "環境問題への感情は大切ですが、学校の自販機を廃止するという具体的な政策の根拠としては、感情論ではなくデータや代替案の提示が必要です。",
+                                point: "【中学生レベル解説】感情に訴える表現は、論理的な意見文では「根拠が弱い」とみなされます。"
+                            },
+                            {
+                                label: "イ",
+                                text: "生徒会が実施した回収ボックスの調査で、校内のプラスチックごみの約7割が自販機のペットボトルであり、マイボトル持参率も既に8割に達しているから。",
+                                isCorrect: true,
+                                feedback: "大正解！「廃止すべき原因（ごみの7割）」と「廃止しても困らない根拠（マイボトル8割）」の両方をデータで示しており、反論の余地がない見事な根拠です。",
+                                point: "【中学生レベル解説】「問題の原因」と「解決策の実現可能性」の2つを事実で裏付けると、完璧な論理構成になります。"
+                            },
+                            {
+                                label: "ウ",
+                                text: "ペットボトル飲料は値段が高いので、水筒を持ってきた方がおこづかいの節約になるから。",
+                                isCorrect: false,
+                                feedback: "「節約になる」という主張と、最初の主張である「プラスチックごみを減らすため」の目的がずれてしまっています（論点のすり替え）。",
+                                point: "【中学生レベル解説】最初に設定した「目的（環境保護）」と「根拠」の軸がブレないように注意しましょう。"
+                            }
+                        ]
+                    }
+                ],
+                q3: [
+                    {
+                        theme: "テーマ：生徒総会での「校則の見直し」提案",
+                        cards: [
+                            { id: 0, text: "私は、時代にそぐわない校則については、生徒と教員が対話して見直すべきだと主張する。" },
+                            { id: 1, text: "なぜなら、納得感のない規則は「なぜ守るのか」という主体的な規範意識をかえって低下させるからだ。" },
+                            { id: 2, text: "確かに、規則を緩めると生活が乱れるという懸念もあるが、自分たちで決めたルールであれば責任を持って守る意識が高まる。" },
+                            { id: 3, text: "以上のことから、一方的に規則を押し付けるのではなく、双方向の議論を通じてより良い学校文化を築くべきだ。" }
+                        ],
+                        point: "【中学生レベル解説】反対意見（生活が乱れるという懸念）に対し、「自分たちで決めたルールなら逆に責任感が高まる」と論理的に切り返す『譲歩と反駁（はんばく）』の技法が使われています。"
+                    },
+                    {
+                        theme: "テーマ：読書感想文の課題形式について",
+                        cards: [
+                            { id: 0, text: "私は、夏休みの読書感想文の提出形式を、文章だけでなくプレゼンやPOP制作からも選べるようにすべきだと考える。" },
+                            { id: 1, text: "その理由は、表現方法を多様化することで、文章を書くことが苦手な生徒も本の魅力を深く考察できるようになるからだ。" },
+                            { id: 2, text: "もちろん、文章力を養う機会が減るという指摘もあるが、構成を練り言語化する過程はどの表現形式でも共通している。" },
+                            { id: 3, text: "したがって、一人ひとりの強みを活かしながら読書の楽しさを共有できるよう、多様な表現方法を認めるべきだ。" }
+                        ],
+                        point: "【中学生レベル解説】「文章力が減るのでは？」という反論に対し、「構成を練る本質は同じである」と本質的な共通点を示すことで、説得力を極限まで高めています。"
+                    }
+                ]
+            }
+        };
+
+        // =========================================================
+        // 進行状況・ロック管理・クリア判定
+        // =========================================================
+        let currentDiff = 'easy';
+        let currentStep = 1;
+        let totalScore = 0;
+        let hardUnlocked = false;
+
+        // 難易度・ステップごとの「正解済み問題インデックスのSet」と「ステップクリア状態」
+        const progressState = {
+            easy: {
+                1: { solved: new Set(), cleared: false },
+                2: { solved: new Set(), cleared: false },
+                3: { solved: new Set(), cleared: false },
+                allCleared: false
+            },
+            normal: {
+                1: { solved: new Set(), cleared: false },
+                2: { solved: new Set(), cleared: false },
+                3: { solved: new Set(), cleared: false },
+                allCleared: false
+            },
+            hard: {
+                1: { solved: new Set(), cleared: false },
+                2: { solved: new Set(), cleared: false },
+                3: { solved: new Set(), cleared: false },
+                allCleared: false
+            }
+        };
+
+        function addScore(points) {
+            totalScore += points;
+            document.getElementById('total-score').textContent = totalScore;
+            updateRank();
+        }
+
+        function updateRank() {
+            const rankEl = document.getElementById('user-rank');
+            if (totalScore >= 500) {
+                rankEl.textContent = "伝説の意見文マスター";
+            } else if (totalScore >= 300) {
+                rankEl.textContent = "師範代";
+            } else if (totalScore >= 150) {
+                rankEl.textContent = "一人前";
+            } else {
+                rankEl.textContent = "見習い";
+            }
+        }
+
+        // 難易度切り替え
+        function selectDifficulty(diff) {
+            if (diff === 'normal' && !progressState.easy.allCleared) {
+                playSound('wrong');
+                showToast("🔒 「壱の巻：かんたん」を全問正解すると解放されます！");
+                return;
+            }
+            if (diff === 'hard' && !hardUnlocked) {
+                return;
+            }
+            playSound('click');
+            currentDiff = diff;
+
+            // ボタンの見た目更新（UD配慮：太枠＋▶マークで選択中を明示）
+            ['easy', 'normal', 'hard'].forEach(d => {
+                const btn = document.getElementById(`diff-btn-${d}`);
+                const chk = document.getElementById(`diff-check-${d}`);
+                btn.classList.remove('border-4', 'border-[#1d5e3a]', 'bg-[#e6f4ec]', 'text-[#113d25]', 'border-[#162f4f]', 'bg-[#edf3fa]', 'text-[#0e1f36]', 'border-[#592c8c]', 'bg-[#f2ebfa]', 'text-[#2f1252]', 'shadow-sm');
+                if (chk) chk.classList.add('hidden');
+
+                if (d === 'normal' && !progressState.easy.allCleared) {
+                    btn.classList.add('border-2', 'border-[#b8a686]', 'bg-[#e6decb]', 'text-[#594d3c]', 'cursor-not-allowed');
+                } else {
+                    btn.classList.remove('bg-[#e6decb]', 'text-[#594d3c]', 'cursor-not-allowed');
+                    btn.classList.add('border-2', 'border-[#b8a686]', 'bg-[#ffffff]', 'text-[#3d3326]');
+                }
+            });
+
+            const activeBtn = document.getElementById(`diff-btn-${diff}`);
+            const activeChk = document.getElementById(`diff-check-${diff}`);
+            activeBtn.classList.remove('border-2', 'border-[#b8a686]', 'bg-[#ffffff]', 'text-[#3d3326]');
+            activeBtn.classList.add('border-4', 'shadow-sm');
+            if (activeChk) activeChk.classList.remove('hidden');
+
+            if (diff === 'easy') {
+                activeBtn.classList.add('border-[#1d5e3a]', 'bg-[#e6f4ec]', 'text-[#113d25]');
+            } else if (diff === 'normal') {
+                activeBtn.classList.add('border-[#162f4f]', 'bg-[#edf3fa]', 'text-[#0e1f36]');
+            } else {
+                activeBtn.classList.add('border-[#592c8c]', 'bg-[#f2ebfa]', 'text-[#2f1252]');
+            }
+
+            // インデックス初期化してステップ1から表示
+            q1Index = 0;
+            q1Combo = 0;
+            q2Index = 0;
+            q3Index = 0;
+            
+            updateStepLocks();
+            switchTab(1, true);
+            renderQ1();
+            renderQ2();
+            initStep3();
+        }
+
+        // ステップのロック状態とバッジ表示を更新
+        function updateStepLocks() {
+            const state = progressState[currentDiff];
+
+            for (let s = 1; s <= 3; s++) {
+                const tabBtn = document.getElementById(`tab-${s}`);
+                const badge = document.getElementById(`badge-${s}`);
+                const lockIcon = document.getElementById(`lock-${s}`);
+                const numSpan = tabBtn.querySelector('.step-num');
+
+                // クリアバッジ表示
+                if (state[s].cleared) {
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+
+                // ロック判定（ステップ1は常に解放、2は1クリアで解放、3は2クリアで解放）
+                const isUnlocked = (s === 1) || (s === 2 && state[1].cleared) || (s === 3 && state[2].cleared);
+
+                if (isUnlocked) {
+                    tabBtn.classList.remove('bg-[#e6decb]', 'text-[#594d3c]', 'cursor-not-allowed');
+                    tabBtn.classList.add('bg-[#ffffff]', 'hover:bg-[#f7f4eb]');
+                    if (lockIcon) lockIcon.classList.add('hidden');
+                    if (numSpan) numSpan.classList.remove('hidden');
+                } else {
+                    tabBtn.classList.add('bg-[#e6decb]', 'text-[#594d3c]', 'cursor-not-allowed');
+                    tabBtn.classList.remove('bg-[#ffffff]', 'hover:bg-[#f7f4eb]', 'border-4', 'border-[#162f4f]', 'text-[#162f4f]');
+                    tabBtn.classList.add('border-2', 'border-[#b8a686]');
+                    if (lockIcon) lockIcon.classList.remove('hidden');
+                    if (numSpan) numSpan.classList.add('hidden');
+                }
+            }
+        }
+
+        // ステップクリア時の処理
+        function checkAndMarkStepClear(step) {
+            const state = progressState[currentDiff];
+            const totalQuestions = gameData[currentDiff][`q${step}`].length;
+
+            // 全問正解しているか判定
+            if (state[step].solved.size >= totalQuestions && !state[step].cleared) {
+                state[step].cleared = true;
+                playSound('clear');
+                updateStepLocks();
+
+                if (step === 1) {
+                    showToast("🎉 第一の修行を全問正解！第二の修行が解放されました！");
+                } else if (step === 2) {
+                    showToast("🎉 第二の修行を全問正解！第三の修行が解放されました！");
+                } else if (step === 3) {
+                    // 全3ステップ制覇！
+                    state.allCleared = true;
+                    document.getElementById(`diff-badge-${currentDiff}`).classList.remove('hidden');
+                    checkCourseCompletion();
+                }
+            }
+        }
+
+        // コース制覇＆隠しステージ解放チェック
+        function checkCourseCompletion() {
+            const modal = document.getElementById('master-modal');
+            const mIcon = document.getElementById('modal-icon');
+            const mBadge = document.getElementById('modal-badge');
+            const mTitle = document.getElementById('modal-title');
+            const mDesc = document.getElementById('modal-desc');
+
+            // 「かんたん」をクリアしたら「ふつう」のロックを解除
+            if (progressState.easy.allCleared) {
+                const normalBtn = document.getElementById('diff-btn-normal');
+                const normalLock = document.getElementById('diff-lock-normal');
+                if (normalLock) normalLock.classList.add('hidden');
+                if (currentDiff !== 'normal') {
+                    normalBtn.classList.remove('bg-[#e6decb]', 'text-[#594d3c]', 'cursor-not-allowed');
+                    normalBtn.classList.add('bg-[#ffffff]', 'text-[#3d3326]', 'hover:bg-[#f7f4eb]');
+                }
+            }
+
+            // 「かんたん」と「ふつう」の両方をクリアしたら「むずかしい」をサプライズ解放
+            if (progressState.easy.allCleared && progressState.normal.allCleared && !hardUnlocked) {
+                hardUnlocked = true;
+                const selector = document.getElementById('difficulty-selector');
+                selector.classList.remove('grid-cols-2');
+                selector.classList.add('grid-cols-2', 'sm:grid-cols-3');
+                
+                const hardBtn = document.getElementById('diff-btn-hard');
+                hardBtn.classList.remove('hidden', 'col-span-2');
+                hardBtn.classList.add('col-span-2', 'sm:col-span-1');
+
+                mIcon.textContent = "極";
+                mBadge.textContent = "新たな巻物が出現！";
+                mTitle.textContent = "「極意の巻：むずかしい」解放！";
+                mDesc.textContent = "「壱の巻（かんたん）」と「弐の巻（ふつう）」を完全制覇しました！さらなる高みである「極意の巻：むずかしい」が出現しました！";
+            } else if (currentDiff === 'hard') {
+                mIcon.textContent = "伝";
+                mBadge.textContent = "全巻完全制覇！";
+                mTitle.textContent = "免許皆伝！伝説の意見文マスター";
+                mDesc.textContent = "超難関の極意の巻まで全問正解しました！論理的に考え、相手を納得させる力は完璧です！";
+            } else if (currentDiff === 'easy') {
+                mIcon.textContent = "祝";
+                mBadge.textContent = "「壱の巻：かんたん」制覇！";
+                mTitle.textContent = "「弐の巻：ふつう」解放！";
+                mDesc.textContent = "「壱の巻：かんたん」のすべての修行に全問正解しました！いよいよ「弐の巻：ふつう」に挑戦できるようになりました！";
+            } else {
+                mIcon.textContent = "祝";
+                mBadge.textContent = "「弐の巻：ふつう」制覇！";
+                mTitle.textContent = "「弐の巻：ふつう」を全問クリア！";
+                mDesc.textContent = "「弐の巻：ふつう」のすべての修行に全問正解しました！見事な腕前です！";
+            }
+
+            document.getElementById('final-score').textContent = totalScore;
+            setTimeout(() => {
+                modal.classList.remove('hidden');
+            }, 600);
+        }
+
+        function closeModal() {
+            document.getElementById('master-modal').classList.add('hidden');
+        }
+
+        // =========================================================
+        // タブ切り替え
+        // =========================================================
+        const objectives = {
+            1: {
+                title: "めあて：「事実」と「意見・感想」を区別しよう（全問正解で次へ！）",
+                desc: "意見文では、本当にあったこと（事実）と、自分の考え（意見）をしっかり分けることで、読み手に伝わりやすくなります。"
+            },
+            2: {
+                title: "めあて：自分の主張を支える「根拠（理由・事例）」を選ぼう（全問正解で次へ！）",
+                desc: "ただ「〜したい」だけでなく、アンケート結果や体験などの根拠を示すと、文章の説得力がぐんと上がります。"
+            },
+            3: {
+                title: "めあて：読み手を納得させる「文章全体の構成」を考えよう（全問正解で制覇！）",
+                desc: "「はじめ（主張）→ なか（根拠・予想される反論への考え）→ おわり（まとめ）」の順で組み立てます。"
+            }
+        };
+
+        function switchTab(step, skipSound = false) {
+            const state = progressState[currentDiff];
+            const isUnlocked = (step === 1) || (step === 2 && state[1].cleared) || (step === 3 && state[2].cleared);
+
+            if (!isUnlocked) {
+                playSound('wrong');
+                const prevName = step === 2 ? "第一の修行" : "第二の修行";
+                showToast(`🔒 ${prevName}を全問正解すると解放されます！`);
+                return;
+            }
+
+            if (!skipSound) playSound('click');
+            currentStep = step;
+
+            for (let s = 1; s <= 3; s++) {
+                const btn = document.getElementById(`tab-${s}`);
+                const numSpan = btn.querySelector('.step-num');
+                const unlocked = (s === 1) || (s === 2 && state[1].cleared) || (s === 3 && state[2].cleared);
+
+                if (s === step) {
+                    btn.classList.add('border-4', 'border-[#162f4f]', 'text-[#162f4f]');
+                    btn.classList.remove('border-2', 'border-[#b8a686]', 'text-[#3d3326]');
+                    if (numSpan) {
+                        numSpan.classList.add('bg-[#162f4f]');
+                        numSpan.classList.remove('bg-[#594d3c]');
+                    }
+                } else if (unlocked) {
+                    btn.classList.remove('border-4', 'border-[#162f4f]', 'text-[#162f4f]');
+                    btn.classList.add('border-2', 'border-[#b8a686]', 'text-[#3d3326]');
+                    if (numSpan) {
+                        numSpan.classList.remove('bg-[#162f4f]');
+                        numSpan.classList.add('bg-[#594d3c]');
+                    }
+                }
+            }
+
+            document.querySelectorAll('.step-content').forEach((el, idx) => {
+                if (idx + 1 === step) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('objective-title').textContent = objectives[step].title;
+            document.getElementById('objective-desc').textContent = objectives[step].desc;
+        }
+
+        // =========================================================
+        // ステップ1：事実と意見の区別クイズ
+        // =========================================================
+        let q1Index = 0;
+        let q1Combo = 0;
+        let q1Answered = false;
+
+        function renderQ1() {
+            q1Answered = false;
+            const list = gameData[currentDiff].q1;
+            const current = list[q1Index];
+            const solvedCount = progressState[currentDiff][1].solved.size;
+
+            document.getElementById('q1-progress').textContent = `第一の修行 ${q1Index + 1} / ${list.length}`;
+            document.getElementById('q1-solved-count').textContent = `正解済: ${solvedCount} / ${list.length}`;
+            document.getElementById('q1-combo').textContent = `${q1Combo} 連続 🔥`;
+            document.getElementById('q1-text').textContent = current.text;
+            document.getElementById('q1-feedback').classList.add('hidden');
+            document.getElementById('q1-buttons').classList.remove('opacity-50', 'pointer-events-none');
+        }
+
+        function checkQ1(choice) {
+            if (q1Answered) return;
+            q1Answered = true;
+
+            const list = gameData[currentDiff].q1;
+            const current = list[q1Index];
+            const isCorrect = (choice === current.type);
+            const fbBox = document.getElementById('q1-feedback');
+            const fbTitle = document.getElementById('q1-feedback-title');
+            const fbDesc = document.getElementById('q1-feedback-desc');
+            const fbPoint = document.getElementById('q1-feedback-point');
+
+            document.getElementById('q1-buttons').classList.add('opacity-50', 'pointer-events-none');
+            fbBox.classList.remove('hidden', 'bg-[#e6f4ec]', 'border-[#1d5e3a]', 'text-[#113d25]', 'bg-[#fce8e6]', 'border-[#b83227]', 'text-[#6b1912]');
+
+            if (isCorrect) {
+                playSound('correct');
+                q1Combo++;
+                const bonus = currentDiff === 'hard' ? 30 : (q1Combo >= 3 ? 25 : 20);
+                addScore(bonus);
+                progressState[currentDiff][1].solved.add(q1Index);
+                fbBox.classList.add('bg-[#e6f4ec]', 'border-[#1d5e3a]', 'text-[#113d25]');
+                fbTitle.textContent = `⭕ 見事なり！正解！（+${bonus} 点）`;
+            } else {
+                playSound('wrong');
+                q1Combo = 0;
+                fbBox.classList.add('bg-[#fce8e6]', 'border-[#b83227]', 'text-[#6b1912]');
+                fbTitle.textContent = "❌ おしい！ちがうぞ（全問正解まで何度でも挑戦できる）";
+            }
+
+            const solvedCount = progressState[currentDiff][1].solved.size;
+            document.getElementById('q1-solved-count').textContent = `正解済: ${solvedCount} / ${list.length}`;
+            document.getElementById('q1-combo').textContent = `${q1Combo} 連続 🔥`;
+            
+            fbDesc.textContent = current.explanation;
+            fbPoint.textContent = current.point;
+
+            checkAndMarkStepClear(1);
+
+            const nextBtn = document.getElementById('q1-next-btn');
+            if (progressState[currentDiff][1].cleared && q1Index === list.length - 1) {
+                nextBtn.textContent = "第二の修行へ進む ➔";
+                nextBtn.onclick = () => switchTab(2);
+            } else {
+                nextBtn.textContent = "次の問題へ ➔";
+                nextBtn.onclick = nextQ1;
+            }
+        }
+
+        function nextQ1() {
+            playSound('click');
+            const list = gameData[currentDiff].q1;
+            // 未正解の問題があれば優先的に出題する
+            let nextIdx = (q1Index + 1) % list.length;
+            const solvedSet = progressState[currentDiff][1].solved;
+            if (solvedSet.size < list.length) {
+                for (let i = 1; i <= list.length; i++) {
+                    const candidate = (q1Index + i) % list.length;
+                    if (!solvedSet.has(candidate)) {
+                        nextIdx = candidate;
+                        break;
+                    }
+                }
+            }
+            q1Index = nextIdx;
+            renderQ1();
+        }
+
+        // =========================================================
+        // ステップ2：説得力のある根拠えらび
+        // =========================================================
+        let q2Index = 0;
+        let q2Answered = false;
+
+        function renderQ2() {
+            q2Answered = false;
+            const list = gameData[currentDiff].q2;
+            const current = list[q2Index];
+            const solvedCount = progressState[currentDiff][2].solved.size;
+
+            document.getElementById('q2-progress').textContent = `第二の修行 ${q2Index + 1} / ${list.length}`;
+            document.getElementById('q2-solved-count').textContent = `正解済: ${solvedCount} / ${list.length}`;
+            document.getElementById('q2-claim').textContent = current.claim;
+            document.getElementById('q2-feedback').classList.add('hidden');
+
+            const optionsContainer = document.getElementById('q2-options');
+            optionsContainer.innerHTML = '';
+
+            current.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "q2-opt-btn w-full text-left p-4 rounded-xl border-2 border-[#b8a686] bg-[#ffffff] hover:border-[#162f4f] hover:bg-[#edf3fa] transition flex items-start gap-3";
+                btn.onclick = () => checkQ2(idx);
+                btn.innerHTML = `
+                    <span class="q2-opt-badge bg-[#75502b] text-white font-bold px-2.5 py-0.5 rounded mt-0.5 shrink-0">${opt.label}</span>
+                    <span class="text-sm sm:text-base leading-relaxed text-[#1f1a14]">${opt.text}</span>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkQ2(selectedIdx) {
+            if (q2Answered) return;
+            q2Answered = true;
+
+            const list = gameData[currentDiff].q2;
+            const current = list[q2Index];
+            const selected = current.options[selectedIdx];
+            const fbBox = document.getElementById('q2-feedback');
+            const fbTitle = document.getElementById('q2-feedback-title');
+            const fbDesc = document.getElementById('q2-feedback-desc');
+            const fbPoint = document.getElementById('q2-feedback-point');
+
+            document.querySelectorAll('.q2-opt-btn').forEach((btn, idx) => {
+                btn.classList.add('pointer-events-none');
+                const badgeEl = btn.querySelector('.q2-opt-badge');
+                if (current.options[idx].isCorrect) {
+                    btn.classList.remove('border-[#b8a686]', 'bg-[#ffffff]');
+                    btn.classList.add('border-4', 'border-[#1d5e3a]', 'bg-[#e6f4ec]');
+                    if (badgeEl) {
+                        badgeEl.classList.replace('bg-[#75502b]', 'bg-[#1d5e3a]');
+                        badgeEl.textContent = `⭕ ${current.options[idx].label}`;
+                    }
+                } else if (idx === selectedIdx) {
+                    btn.classList.remove('border-[#b8a686]', 'bg-[#ffffff]');
+                    btn.classList.add('border-4', 'border-[#b83227]', 'bg-[#fce8e6]');
+                    if (badgeEl) {
+                        badgeEl.classList.replace('bg-[#75502b]', 'bg-[#b83227]');
+                        badgeEl.textContent = `❌ ${current.options[idx].label}`;
+                    }
+                } else {
+                    btn.classList.add('opacity-60');
+                }
+            });
+
+            fbBox.classList.remove('hidden', 'bg-[#e6f4ec]', 'border-[#1d5e3a]', 'text-[#113d25]', 'bg-[#fce8e6]', 'border-[#b83227]', 'text-[#6b1912]');
+
+            if (selected.isCorrect) {
+                playSound('correct');
+                const pts = currentDiff === 'hard' ? 50 : 40;
+                addScore(pts);
+                progressState[currentDiff][2].solved.add(q2Index);
+                fbBox.classList.add('bg-[#e6f4ec]', 'border-[#1d5e3a]', 'text-[#113d25]');
+                fbTitle.textContent = `⭕ 見事な根拠えらび！（+${pts} 点）`;
+            } else {
+                playSound('wrong');
+                fbBox.classList.add('bg-[#fce8e6]', 'border-[#b83227]', 'text-[#6b1912]');
+                fbTitle.textContent = "❌ おしい！「⭕」がついた枠が最も説得力のある根拠だ";
+            }
+
+            const solvedCount = progressState[currentDiff][2].solved.size;
+            document.getElementById('q2-solved-count').textContent = `正解済: ${solvedCount} / ${list.length}`;
+            fbDesc.textContent = selected.feedback;
+            fbPoint.textContent = selected.point;
+
+            checkAndMarkStepClear(2);
+
+            const nextBtn = document.getElementById('q2-next-btn');
+            if (progressState[currentDiff][2].cleared && q2Index === list.length - 1) {
+                nextBtn.textContent = "第三の修行へ進む ➔";
+                nextBtn.onclick = () => switchTab(3);
+            } else {
+                nextBtn.textContent = "次のテーマへ ➔";
+                nextBtn.onclick = nextQ2;
+            }
+        }
+
+        function nextQ2() {
+            playSound('click');
+            const list = gameData[currentDiff].q2;
+            let nextIdx = (q2Index + 1) % list.length;
+            const solvedSet = progressState[currentDiff][2].solved;
+            if (solvedSet.size < list.length) {
+                for (let i = 1; i <= list.length; i++) {
+                    const candidate = (q2Index + i) % list.length;
+                    if (!solvedSet.has(candidate)) {
+                        nextIdx = candidate;
+                        break;
+                    }
+                }
+            }
+            q2Index = nextIdx;
+            renderQ2();
+        }
+
+        // =========================================================
+        // ステップ3：意見文の構成パズル
+        // =========================================================
+        let q3Index = 0;
+        let slots = [null, null, null, null];
+        let shuffledCards = [];
+
+        function initStep3() {
+            const list = gameData[currentDiff].q3;
+            const current = list[q3Index];
+            const solvedCount = progressState[currentDiff][3].solved.size;
+
+            document.getElementById('q3-progress').textContent = `第三の修行 ${q3Index + 1} / ${list.length}`;
+            document.getElementById('q3-solved-count').textContent = `正解済: ${solvedCount} / ${list.length}`;
+            document.getElementById('q3-theme-title').textContent = current.theme;
+            slots = [null, null, null, null];
+            
+            shuffledCards = [...current.cards].sort(() => Math.random() - 0.5);
+            
+            document.getElementById('q3-feedback').classList.add('hidden');
+            document.getElementById('q3-next-area').classList.add('hidden');
+            renderStep3();
+        }
+
+        function renderStep3() {
+            const list = gameData[currentDiff].q3;
+            for (let i = 0; i < 4; i++) {
+                const slotEl = document.getElementById(`slot-${i}`);
+                if (slots[i] !== null) {
+                    const cardObj = list[q3Index].cards.find(c => c.id === slots[i]);
+                    slotEl.textContent = `【配置済】 ${cardObj.text}`;
+                    slotEl.classList.remove('text-[#594d3c]', 'border-dashed', 'bg-[#faf6eb]');
+                    slotEl.classList.add('bg-[#ffffff]', 'text-[#1f1a14]', 'font-bold', 'border-solid', 'shadow-sm');
+                } else {
+                    slotEl.textContent = "ここをクリック（タップ）して札を入れる";
+                    slotEl.classList.add('text-[#594d3c]', 'border-dashed', 'bg-[#faf6eb]');
+                    slotEl.classList.remove('bg-[#ffffff]', 'text-[#1f1a14]', 'font-bold', 'border-solid', 'shadow-sm');
+                }
+            }
+
+            const poolEl = document.getElementById('card-pool');
+            poolEl.innerHTML = '';
+            shuffledCards.forEach(card => {
+                const isUsed = slots.includes(card.id);
+                const btn = document.createElement('button');
+                btn.className = `text-left p-4 rounded-lg border-2 text-xs sm:text-base leading-relaxed transition ${
+                    isUsed 
+                    ? 'bg-[#e3dac6] border-[#b8a686] text-[#6e6252] opacity-60 cursor-not-allowed' 
+                    : 'bg-[#ffffff] border-[#75502b] hover:border-[#162f4f] hover:bg-[#edf3fa] hover:shadow text-[#1f1a14] active:scale-95'
+                }`;
+                btn.textContent = isUsed ? `✔（使用中）${card.text}` : card.text;
+                btn.disabled = isUsed;
+                btn.onclick = () => placeCard(card.id);
+                poolEl.appendChild(btn);
+            });
+        }
+
+        function placeCard(cardId) {
+            const emptyIdx = slots.indexOf(null);
+            if (emptyIdx === -1) return;
+            playSound('click');
+            slots[emptyIdx] = cardId;
+            document.getElementById('q3-feedback').classList.add('hidden');
+            renderStep3();
+        }
+
+        function removeSlot(slotIdx) {
+            if (slots[slotIdx] === null) return;
+            playSound('click');
+            slots[slotIdx] = null;
+            document.getElementById('q3-feedback').classList.add('hidden');
+            renderStep3();
+        }
+
+        function resetStep3() {
+            playSound('click');
+            slots = [null, null, null, null];
+            document.getElementById('q3-feedback').classList.add('hidden');
+            renderStep3();
+        }
+
+        function checkStep3() {
+            const list = gameData[currentDiff].q3;
+            const current = list[q3Index];
+            const fbBox = document.getElementById('q3-feedback');
+            const fbTitle = document.getElementById('q3-feedback-title');
+            const fbDesc = document.getElementById('q3-feedback-desc');
+            const fbPoint = document.getElementById('q3-feedback-point');
+            const nextArea = document.getElementById('q3-next-area');
+
+            fbBox.classList.remove('hidden', 'bg-[#e6f4ec]', 'border-[#1d5e3a]', 'text-[#113d25]', 'bg-[#fce8e6]', 'border-[#b83227]', 'text-[#6b1912]', 'bg-[#fcf7e6]', 'border-[#d49b1a]', 'text-[#593c07]');
+
+            if (slots.includes(null)) {
+                playSound('wrong');
+                fbBox.classList.add('bg-[#fcf7e6]', 'border-[#d49b1a]', 'text-[#593c07]');
+                fbTitle.textContent = "⚠️ まだ空いている枠があるぞ！";
+                fbDesc.textContent = "4つの枠すべてに札を入れてから判定ボタンを押そう。";
+                fbPoint.textContent = "ヒント：下の札をタップすると、上の空いている枠に順番に入ります。";
+                nextArea.classList.add('hidden');
+                return;
+            }
+
+            const isCorrect = slots[0] === 0 && slots[1] === 1 && slots[2] === 2 && slots[3] === 3;
+
+            if (isCorrect) {
+                playSound('correct');
+                const pts = currentDiff === 'hard' ? 80 : 60;
+                addScore(pts);
+                progressState[currentDiff][3].solved.add(q3Index);
+
+                const solvedCount = progressState[currentDiff][3].solved.size;
+                document.getElementById('q3-solved-count').textContent = `正解済: ${solvedCount} / ${list.length}`;
+
+                fbBox.classList.add('bg-[#e6f4ec]', 'border-[#1d5e3a]', 'text-[#113d25]');
+                fbTitle.textContent = `🎉 見事なり！完璧な文章構成だ！（+${pts} 点）`;
+                fbDesc.textContent = "「① 自分の主張 → ② 根拠（事実） → ③ 反対意見への考え → ④ まとめ」の順番に並べることで、論理的で説得力のある意見文が完成しました！";
+                fbPoint.textContent = current.point;
+
+                checkAndMarkStepClear(3);
+
+                nextArea.classList.remove('hidden');
+                const nextBtn = document.getElementById('q3-next-btn');
+                if (q3Index === list.length - 1) {
+                    nextBtn.textContent = "壱のパズルにもどる ↻";
+                } else {
+                    nextBtn.textContent = "次のパズルへ ➔";
+                }
+            } else {
+                playSound('wrong');
+                fbBox.classList.add('bg-[#fce8e6]', 'border-[#b83227]', 'text-[#6b1912]');
+                fbTitle.textContent = "❌ おしい！順番を見直してみよう";
+                
+                if (slots[0] !== 0) {
+                    fbDesc.textContent = "「① はじめ」の枠に入る文を見直してみよう。意見文の最初は、自分の立場（賛成か反対か）をはっきり伝える文を入れます。";
+                    fbPoint.textContent = "ヒント：「わたしは〜」「ぼくは〜」で始まる、結論となる文を探してみよう！";
+                } else if (slots[3] !== 3) {
+                    fbDesc.textContent = "「④ おわり」の枠に入る文を見直してみよう。最後は全体を締めくくるまとめの文を入れます。";
+                    fbPoint.textContent = "ヒント：「だから〜」「以上のことから〜」「このような理由から〜」などの言葉に注目しよう！";
+                } else {
+                    fbDesc.textContent = "「② なか１」と「③ なか２」の順番が逆になっているぞ！";
+                    fbPoint.textContent = "ヒント：まず「なぜなら〜（自分の主張の理由）」を説明し、そのあとに「たしかに〜（反対意見への考え）」を入れると自然な流れになります。";
+                }
+                nextArea.classList.add('hidden');
+            }
+        }
+
+        function nextQ3() {
+            playSound('click');
+            const list = gameData[currentDiff].q3;
+            q3Index = (q3Index + 1) % list.length;
+            initStep3();
+        }
+
+        // =========================================================
+        // 初期化実行
+        // =========================================================
+        window.onload = function() {
+            updateStepLocks();
+            renderQ1();
+            renderQ2();
+            initStep3();
+        };
+    </script>
+</body>
+</html>
